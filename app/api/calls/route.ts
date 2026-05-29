@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
   const { leadId, result, voiceNotes, duration, xpEarned } = await req.json()
 
   const { data: lead } = await supabase
-    .from('leads').select('company, name').eq('id', leadId).single()
+    .from('leads').select('company, name, website, brief').eq('id', leadId).single()
 
   const { data: profile } = await supabase
     .from('company_profile').select('essence').eq('user_id', user.id).single()
@@ -32,7 +32,9 @@ export async function POST(req: NextRequest) {
       lead?.company || lead?.name || '',
       result,
       voiceNotes || '',
-      profile?.essence || ''
+      profile?.essence || '',
+      lead?.brief || null,
+      lead?.website || ''
     )
   }
 

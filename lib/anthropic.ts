@@ -47,43 +47,50 @@ export async function generateEmail(
   company: string,
   result: string,
   notes: string,
-  essence?: string
+  essence?: string,
+  brief?: { insight?: string; pain?: string; hook?: string; objection?: string } | null,
+  website?: string
 ) {
   const resultLabels: Record<string, string> = {
-    interested: 'interesado',
-    followup: 'follow-up acordado',
+    interested: 'interesado en conocer más',
+    followup: 'quedamos en hablar de nuevo',
     no_answer: 'no contestó',
     not_interested: 'no interesado',
   }
 
   const essenceBlock = essence?.trim()
-    ? `\nInformación sobre quien envía el email (úsala para personalizar tono, propuesta de valor y firma):\n${essence.trim()}\n`
+    ? `\n--- QUIÉN ENVÍA EL EMAIL ---\n${essence.trim()}\n`
     : ''
+
+  const briefBlock = brief
+    ? `\n--- LO QUE SABEMOS DE ${company.toUpperCase()} ---\nWeb: ${website || 'desconocida'}\nInsight: ${brief.insight || ''}\nDolor principal: ${brief.pain || ''}\nObjeción probable: ${brief.objection || ''}\n`
+    : website ? `\nWeb de la empresa: ${website}\n` : ''
+
+  const notesBlock = notes?.trim()
+    ? `\n--- NOTAS DE LA LLAMADA ---\n${notes.trim()}\n`
+    : '\n--- NOTAS DE LA LLAMADA ---\nSin notas.\n'
 
   const message = await anthropic.messages.create({
     model: 'claude-opus-4-5',
-    max_tokens: 500,
-    system: `Eres un asistente de ventas experto. Generas emails de seguimiento cortos, naturales y muy efectivos en español. Respondes SOLO con JSON válido, sin texto adicional.`,
+    max_tokens: 600,
+    system: `Eres un experto en ventas B2B. Escribes emails de seguimiento cortos, directos y personalizados en español. Suenan humanos, no de plantilla. Respondes SOLO con JSON válido, sin texto adicional.`,
     messages: [
       {
         role: 'user',
-        content: `Genera un email de seguimiento basado en esta llamada:
-
-Empresa contactada: ${company}
-Resultado de la llamada: ${resultLabels[result] || result}
-Notas dictadas durante la llamada: ${notes || 'Sin notas adicionales'}
-${essenceBlock}
-Requisitos:
-- Máximo 100 palabras en el cuerpo
-- Tono cercano y profesional, que suene humano
-- Si hay notas, referencia algo concreto de ellas
-- Incluye un siguiente paso claro y accionable
-- Si tienes información de la empresa emisora, úsala para personalizar la propuesta de valor
+        content: `Escribe un email de seguimiento listo para enviar. El resultado de la llamada fue: ${resultLabels[result] || result}.
+${essenceBlock}${briefBlock}${notesBlock}
+Instrucciones:
+- Cuerpo máximo 120 palabras
+- Tono natural y cercano, como si lo escribiera una persona real
+- Usa los datos del lead para personalizar (su dolor, su web, lo que se habló)
+- Usa la información de quien envía para contextualizar la propuesta de valor
+- Termina con un siguiente paso concreto (llamada, demo, respuesta)
+- NO uses frases genéricas como "espero que estés bien" o "me pongo en contacto"
 
 Devuelve EXACTAMENTE este JSON:
 {
-  "subject": "Asunto del email",
-  "body": "Cuerpo del email"
+  "subject": "Asunto del email (corto, directo, personalizado)",
+  "body": "Cuerpo del email listo para copiar y pegar"
 }`,
       },
     ],
@@ -94,8 +101,8 @@ Devuelve EXACTAMENTE este JSON:
     return JSON.parse(text.trim())
   } catch {
     return {
-      subject: `Seguimiento a nuestra conversación — ${company}`,
-      body: `Hola,\n\nGracias por el rato de hoy. Quedo pendiente de vuestros próximos pasos.\n\nCualquier cosa, aquí me tienes.\n\nUn saludo`,
+      subject: `Seguimiento — ${company}`,
+      body: `Hola,\n\nGracias por el rato de hoy. Quedo pendiente de vuestros próximos pasos.\n\nUn saludo`,
     }
   }
 }

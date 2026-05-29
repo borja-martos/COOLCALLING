@@ -32,6 +32,7 @@ export default function FocusPage() {
   const [timer, setTimer]           = useState(0)
   const [callResult, setCallResult] = useState<CallResult | null>(null)
   const [showXpFloat, setShowXpFloat] = useState(false)
+  const [savingResult, setSavingResult] = useState(false)
 
   const supabase   = createClient()
   const recogRef   = useRef<any>(null)
@@ -90,7 +91,8 @@ export default function FocusPage() {
   const stopRecording = useCallback(() => { recogRef.current?.stop(); setIsRecording(false) }, [])
 
   async function handleResult(result: string) {
-    if (!lead) return
+    if (!lead || savingResult) return
+    setSavingResult(true)
     const xp = calcXpForResult(result)
     const { data: { session } } = await supabase.auth.getSession()
     const res = await fetch('/api/calls', {
@@ -99,6 +101,7 @@ export default function FocusPage() {
       body: JSON.stringify({ leadId: lead.id, result, voiceNotes: transcript, duration: timer, xpEarned: xp }),
     })
     const json = await res.json()
+    setSavingResult(false)
     setCallResult({ result, xpEarned: xp, email: json.email })
     setStats(s => ({ ...s, xp: s.xp + xp, callsToday: s.callsToday + 1 }))
     setShowXpFloat(true)
@@ -343,16 +346,22 @@ export default function FocusPage() {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, width: 560 }}>
               {RESULT_OPTIONS.map(({ key, label, emoji }) => (
                 <button key={key}
+                  disabled={savingResult}
                   style={{
                     height: 88, borderRadius: 100, display: 'flex', alignItems: 'center',
-                    gap: 14, padding: '0 32px', cursor: 'pointer', border: 'none',
+                    justifyContent: 'center',
+                    gap: 14, padding: '0 32px', cursor: savingResult ? 'not-allowed' : 'pointer', border: 'none',
                     fontFamily: 'HostGrotesk, sans-serif', fontSize: 16, fontWeight: 800,
                     background: key === 'interested' ? 'var(--green)' : key === 'followup' ? 'var(--orange)' : key === 'no_answer' ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.4)',
                     color: 'white', backdropFilter: 'blur(8px)',
-                    transition: 'transform 0.1s',
+                    opacity: savingResult ? 0.6 : 1,
+                    transition: 'all 0.15s',
                   }}
                   onClick={() => handleResult(key)}>
-                  <span style={{ fontSize: 24 }}>{emoji}</span> {label}
+                  {savingResult
+                    ? <span style={{ fontSize: 20, animation: 'spin 1s linear infinite' }}>⏳</span>
+                    : <><span style={{ fontSize: 24 }}>{emoji}</span> {label}</>
+                  }
                 </button>
               ))}
             </div>
