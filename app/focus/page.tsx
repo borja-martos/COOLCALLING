@@ -47,12 +47,13 @@ function Confetti() {
 }
 
 // ── XP REWARD SCREEN ─────────────────────────────────────────
-function XpRewardScreen({ xpEarned, callsToday, streak, onNext, TopNav }: {
+function XpRewardScreen({ xpEarned, callsToday, streak, onNext, TopNav, emailLoading }: {
   xpEarned: number
   callsToday: number
   streak: number
   onNext: () => void
   TopNav: React.FC<{ light?: boolean }>
+  emailLoading?: boolean
 }) {
   const [count, setCount] = useState(0)
   useEffect(() => {
@@ -85,16 +86,19 @@ function XpRewardScreen({ xpEarned, callsToday, streak, onNext, TopNav }: {
           {getMotivationalMessage(callsToday, streak)} 🔥
         </div>
         <button
-          onClick={onNext}
+          onClick={emailLoading ? undefined : onNext}
+          disabled={!!emailLoading}
           style={{
             display: 'inline-flex', alignItems: 'center', gap: 10,
-            background: 'white', color: 'var(--red)',
+            background: emailLoading ? 'rgba(255,255,255,0.5)' : 'white',
+            color: 'var(--red)',
             padding: '18px 48px', borderRadius: 100,
             fontFamily: 'HostGrotesk, sans-serif', fontSize: 16, fontWeight: 800,
-            border: 'none', cursor: 'pointer',
+            border: 'none', cursor: emailLoading ? 'not-allowed' : 'pointer',
+            transition: 'all 0.2s',
           }}
         >
-          Siguiente →
+          {emailLoading ? '✉️ Preparando email...' : 'Siguiente →'}
         </button>
       </div>
     </div>
@@ -208,8 +212,8 @@ export default function FocusPage() {
     setSavingResult(false)
 
     if (result === 'interested' || result === 'followup') {
+      // Update callResult with email — user will click Siguiente manually (button unlocks now)
       setCallResult({ result, xpEarned: xp, email: json.email })
-      setTimeout(() => setState('email-generated'), 2200)
     } else {
       setTimeout(() => nextLead(), 2200)
     }
@@ -269,6 +273,7 @@ export default function FocusPage() {
       xpEarned={callResult?.xpEarned || 0}
       callsToday={stats.callsToday}
       streak={stats.streak}
+      emailLoading={savingResult && (callResult?.result === 'interested' || callResult?.result === 'followup')}
       onNext={() => {
         if (callResult?.result === 'interested' || callResult?.result === 'followup') {
           setState('email-generated')
@@ -281,25 +286,37 @@ export default function FocusPage() {
   )
 
   // ── EMAIL ─────────────────────────────────────────────────────
-  if (state === 'email-generated' && callResult?.email) return (
-    <div style={{ minHeight: '100vh', background: 'var(--cream)', display: 'flex', flexDirection: 'column' }}>
-      <TopNav />
-      <div style={{ maxWidth: 680, margin: '100px auto 0', padding: '0 32px', width: '100%' }}>
-        <div style={{ fontSize: 13, color: 'var(--gray-mid)', fontWeight: 600, cursor: 'pointer', marginBottom: 24 }} onClick={nextLead}>← Volver</div>
-        <div style={{ fontSize: 48, fontWeight: 900, letterSpacing: '-0.04em', marginBottom: 4 }}>Email generado</div>
-        <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--red)', marginBottom: 32 }}>para {lead?.company}</div>
-        <div className="card" style={{ marginBottom: 20 }}>
-          <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--gray-mid)', marginBottom: 4 }}>Asunto</div>
-          <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 20, paddingBottom: 16, borderBottom: '1px solid var(--gray-border)' }}>{callResult.email.subject}</div>
-          <div style={{ fontSize: 15, lineHeight: 1.8, whiteSpace: 'pre-line' }}>{callResult.email.body}</div>
-        </div>
-        <div style={{ display: 'flex', gap: 12 }}>
-          <button className="btn btn-secondary btn-lg" onClick={() => navigator.clipboard.writeText(`${callResult.email!.subject}\n\n${callResult.email!.body}`)}>📋 Copiar</button>
-          <button className="btn btn-primary btn-lg" style={{ marginLeft: 'auto' }} onClick={nextLead}>Siguiente →</button>
+  if (state === 'email-generated') {
+    // Safety fallback: email still loading (shouldn't happen since button is locked, but just in case)
+    if (!callResult?.email) return (
+      <div style={{ minHeight: '100vh', background: 'var(--cream)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <TopNav />
+        <div style={{ textAlign: 'center', color: 'var(--gray-mid)' }}>
+          <div style={{ fontSize: 32, marginBottom: 16 }}>✉️</div>
+          <div style={{ fontSize: 18, fontWeight: 700 }}>Generando email...</div>
         </div>
       </div>
-    </div>
-  )
+    )
+    return (
+      <div style={{ minHeight: '100vh', background: 'var(--cream)', display: 'flex', flexDirection: 'column' }}>
+        <TopNav />
+        <div style={{ maxWidth: 680, margin: '100px auto 0', padding: '0 32px', width: '100%' }}>
+          <div style={{ fontSize: 13, color: 'var(--gray-mid)', fontWeight: 600, cursor: 'pointer', marginBottom: 24 }} onClick={nextLead}>← Volver</div>
+          <div style={{ fontSize: 48, fontWeight: 900, letterSpacing: '-0.04em', marginBottom: 4 }}>Email generado</div>
+          <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--red)', marginBottom: 32 }}>para {lead?.company}</div>
+          <div className="card" style={{ marginBottom: 20 }}>
+            <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--gray-mid)', marginBottom: 4 }}>Asunto</div>
+            <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 20, paddingBottom: 16, borderBottom: '1px solid var(--gray-border)' }}>{callResult.email.subject}</div>
+            <div style={{ fontSize: 15, lineHeight: 1.8, whiteSpace: 'pre-line' }}>{callResult.email.body}</div>
+          </div>
+          <div style={{ display: 'flex', gap: 12 }}>
+            <button className="btn btn-secondary btn-lg" onClick={() => navigator.clipboard.writeText(`${callResult!.email!.subject}\n\n${callResult!.email!.body}`)}>📋 Copiar</button>
+            <button className="btn btn-primary btn-lg" style={{ marginLeft: 'auto' }} onClick={nextLead}>Siguiente →</button>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   if (!lead) return null
 
