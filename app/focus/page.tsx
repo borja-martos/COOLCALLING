@@ -347,6 +347,20 @@ export default function FocusPage() {
                 </button>
               ))}
             </div>
+            {/* Botón volver */}
+            <button
+              onClick={() => setState('calling')}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: 8,
+                background: 'rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.7)',
+                border: '1.5px solid rgba(255,255,255,0.2)',
+                padding: '14px 28px', borderRadius: 100,
+                fontFamily: 'HostGrotesk, sans-serif', fontSize: 14, fontWeight: 600,
+                cursor: 'pointer', backdropFilter: 'blur(8px)',
+              }}
+            >
+              ← Volver a la llamada
+            </button>
           </>
         )}
 
