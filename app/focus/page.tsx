@@ -6,6 +6,101 @@ import { calcXpForResult, getMotivationalMessage } from '@/lib/gamification'
 import Link from 'next/link'
 import Image from 'next/image'
 
+// ── CONFETTI ──────────────────────────────────────────────────
+function Confetti() {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')!
+    canvas.width = window.innerWidth
+    canvas.height = window.innerHeight
+    const pieces = Array.from({ length: 120 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * -canvas.height,
+      w: 8 + Math.random() * 8,
+      h: 4 + Math.random() * 6,
+      r: Math.random() * Math.PI * 2,
+      dr: (Math.random() - 0.5) * 0.15,
+      dy: 3 + Math.random() * 4,
+      dx: (Math.random() - 0.5) * 2,
+      color: ['#fff','#FFD700','#FF6B6B','#4ADE80','#60A5FA','#F97316'][Math.floor(Math.random()*6)],
+    }))
+    let raf: number
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      pieces.forEach(p => {
+        p.y += p.dy; p.x += p.dx; p.r += p.dr
+        ctx.save()
+        ctx.translate(p.x, p.y)
+        ctx.rotate(p.r)
+        ctx.fillStyle = p.color
+        ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h)
+        ctx.restore()
+      })
+      raf = requestAnimationFrame(draw)
+    }
+    draw()
+    return () => cancelAnimationFrame(raf)
+  }, [])
+  return <canvas ref={canvasRef} style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 10 }} />
+}
+
+// ── XP REWARD SCREEN ─────────────────────────────────────────
+function XpRewardScreen({ xpEarned, callsToday, streak, onNext, TopNav }: {
+  xpEarned: number
+  callsToday: number
+  streak: number
+  onNext: () => void
+  TopNav: React.FC<{ light?: boolean }>
+}) {
+  const [count, setCount] = useState(0)
+  useEffect(() => {
+    if (xpEarned <= 0) { setCount(xpEarned); return }
+    const step = Math.ceil(xpEarned / 30)
+    const interval = setInterval(() => {
+      setCount(c => {
+        if (c + step >= xpEarned) { clearInterval(interval); return xpEarned }
+        return c + step
+      })
+    }, 30)
+    return () => clearInterval(interval)
+  }, [xpEarned])
+
+  return (
+    <div style={{ minHeight: '100vh', background: 'var(--red)', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' }}>
+      <Confetti />
+      <TopNav light />
+      <div style={{ textAlign: 'center', color: 'white', zIndex: 2, position: 'relative' }}>
+        <div style={{ fontSize: 14, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', opacity: 0.6, marginBottom: 24 }}>XP Ganados</div>
+        <div style={{
+          background: 'white', borderRadius: 48, padding: '40px 80px',
+          fontSize: 120, fontWeight: 900, color: 'var(--red)',
+          letterSpacing: '-0.05em', lineHeight: 1, marginBottom: 32,
+          display: 'inline-block', transition: 'transform 0.1s',
+        }}>
+          +{count}
+        </div>
+        <div style={{ fontSize: 28, fontWeight: 800, opacity: 0.9, marginBottom: 40 }}>
+          {getMotivationalMessage(callsToday, streak)} 🔥
+        </div>
+        <button
+          onClick={onNext}
+          style={{
+            display: 'inline-flex', alignItems: 'center', gap: 10,
+            background: 'white', color: 'var(--red)',
+            padding: '18px 48px', borderRadius: 100,
+            fontFamily: 'HostGrotesk, sans-serif', fontSize: 16, fontWeight: 800,
+            border: 'none', cursor: 'pointer',
+          }}
+        >
+          Siguiente →
+        </button>
+      </div>
+    </div>
+  )
+}
+
 type FocusState = 'loading' | 'pre-call' | 'calling' | 'post-call' | 'xp-reward' | 'email-generated' | 'done'
 
 interface Lead {
@@ -170,23 +265,19 @@ export default function FocusPage() {
 
   // ── XP REWARD ─────────────────────────────────────────────────
   if (state === 'xp-reward') return (
-    <div style={{ minHeight: '100vh', background: 'var(--red)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <TopNav light />
-      <div style={{ textAlign: 'center', color: 'white' }}>
-        <div style={{ fontSize: 14, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', opacity: 0.6, marginBottom: 24 }}>XP Ganados</div>
-        <div style={{
-          background: 'white', borderRadius: 48, padding: '40px 80px',
-          fontSize: 120, fontWeight: 900, color: 'var(--red)',
-          letterSpacing: '-0.05em', lineHeight: 1, marginBottom: 32,
-          display: 'inline-block',
-        }}>
-          +{callResult?.xpEarned}
-        </div>
-        <div style={{ fontSize: 28, fontWeight: 800, opacity: 0.9 }}>
-          {getMotivationalMessage(stats.callsToday, stats.streak)} 🔥
-        </div>
-      </div>
-    </div>
+    <XpRewardScreen
+      xpEarned={callResult?.xpEarned || 0}
+      callsToday={stats.callsToday}
+      streak={stats.streak}
+      onNext={() => {
+        if (callResult?.result === 'interested' || callResult?.result === 'followup') {
+          setState('email-generated')
+        } else {
+          nextLead()
+        }
+      }}
+      TopNav={TopNav}
+    />
   )
 
   // ── EMAIL ─────────────────────────────────────────────────────
