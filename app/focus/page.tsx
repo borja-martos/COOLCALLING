@@ -46,14 +46,58 @@ function Confetti() {
   return <canvas ref={canvasRef} style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 10 }} />
 }
 
+// ── GENERATING EMAIL SCREEN ───────────────────────────────────
+function GeneratingEmailScreen({ TopNav }: { TopNav: React.FC<{ light?: boolean }> }) {
+  const [dots, setDots] = useState('')
+  const [frame, setFrame] = useState(0)
+  const frames = ['✉️', '📝', '✉️', '🖊️']
+  useEffect(() => {
+    const d = setInterval(() => setDots(v => v.length >= 3 ? '' : v + '.'), 420)
+    const f = setInterval(() => setFrame(v => (v + 1) % frames.length), 600)
+    return () => { clearInterval(d); clearInterval(f) }
+  }, [])
+  return (
+    <div style={{
+      minHeight: '100vh', background: 'var(--red)',
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      flexDirection: 'column', gap: 0,
+    }}>
+      <style>{`
+        @keyframes floatUp {
+          0%,100% { transform: translateY(0px) rotate(-4deg); }
+          50%      { transform: translateY(-18px) rotate(4deg); }
+        }
+        @keyframes blink {
+          0%,100% { opacity: 1 } 50% { opacity: 0 }
+        }
+        .gen-envelope { animation: floatUp 1.6s ease-in-out infinite; display: inline-block; }
+        .gen-cursor   { animation: blink 0.9s step-end infinite; }
+      `}</style>
+      <TopNav light />
+      <div style={{ textAlign: 'center', color: 'white' }}>
+        <div className="gen-envelope" style={{ fontSize: 96, marginBottom: 32 }}>
+          {frames[frame]}
+        </div>
+        <div style={{ fontSize: 32, fontWeight: 900, letterSpacing: '-0.03em', marginBottom: 8 }}>
+          Redactando correo
+          <span style={{ display: 'inline-block', minWidth: 36, textAlign: 'left' }}>{dots}</span>
+          <span className="gen-cursor">|</span>
+        </div>
+        <div style={{ fontSize: 15, opacity: 0.6, fontWeight: 600 }}>
+          La IA está personalizando el email para este lead
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // ── XP REWARD SCREEN ─────────────────────────────────────────
-function XpRewardScreen({ xpEarned, callsToday, streak, onNext, TopNav, emailLoading }: {
+function XpRewardScreen({ xpEarned, callsToday, streak, onNext, TopNav }: {
   xpEarned: number
   callsToday: number
   streak: number
   onNext: () => void
   TopNav: React.FC<{ light?: boolean }>
-  emailLoading?: boolean
 }) {
   const [count, setCount] = useState(0)
   useEffect(() => {
@@ -86,26 +130,23 @@ function XpRewardScreen({ xpEarned, callsToday, streak, onNext, TopNav, emailLoa
           {getMotivationalMessage(callsToday, streak)} 🔥
         </div>
         <button
-          onClick={emailLoading ? undefined : onNext}
-          disabled={!!emailLoading}
+          onClick={onNext}
           style={{
             display: 'inline-flex', alignItems: 'center', gap: 10,
-            background: emailLoading ? 'rgba(255,255,255,0.5)' : 'white',
-            color: 'var(--red)',
+            background: 'white', color: 'var(--red)',
             padding: '18px 48px', borderRadius: 100,
             fontFamily: 'HostGrotesk, sans-serif', fontSize: 16, fontWeight: 800,
-            border: 'none', cursor: emailLoading ? 'not-allowed' : 'pointer',
-            transition: 'all 0.2s',
+            border: 'none', cursor: 'pointer',
           }}
         >
-          {emailLoading ? '✉️ Preparando email...' : 'Siguiente →'}
+          Siguiente →
         </button>
       </div>
     </div>
   )
 }
 
-type FocusState = 'loading' | 'pre-call' | 'calling' | 'post-call' | 'xp-reward' | 'email-generated' | 'done'
+type FocusState = 'loading' | 'pre-call' | 'calling' | 'post-call' | 'xp-reward' | 'generating-email' | 'email-generated' | 'done'
 
 interface Lead {
   id: string; name: string; phone: string; website: string; company: string
@@ -212,8 +253,9 @@ export default function FocusPage() {
     setSavingResult(false)
 
     if (result === 'interested' || result === 'followup') {
-      // Update callResult with email — user will click Siguiente manually (button unlocks now)
       setCallResult({ result, xpEarned: xp, email: json.email })
+      // Si el usuario ya pasó a la pantalla de carga, avanzar automáticamente
+      setState(prev => prev === 'generating-email' ? 'email-generated' : prev)
     } else {
       setTimeout(() => nextLead(), 2200)
     }
@@ -273,10 +315,10 @@ export default function FocusPage() {
       xpEarned={callResult?.xpEarned || 0}
       callsToday={stats.callsToday}
       streak={stats.streak}
-      emailLoading={savingResult && (callResult?.result === 'interested' || callResult?.result === 'followup')}
       onNext={() => {
         if (callResult?.result === 'interested' || callResult?.result === 'followup') {
-          setState('email-generated')
+          // Si el email ya llegó → ir directo; si no → pantalla de carga animada
+          setState(savingResult ? 'generating-email' : 'email-generated')
         } else {
           nextLead()
         }
@@ -284,6 +326,9 @@ export default function FocusPage() {
       TopNav={TopNav}
     />
   )
+
+  // ── GENERATING EMAIL ──────────────────────────────────────────
+  if (state === 'generating-email') return <GeneratingEmailScreen TopNav={TopNav} />
 
   // ── EMAIL ─────────────────────────────────────────────────────
   if (state === 'email-generated') {
