@@ -12,9 +12,9 @@
     "next": "14.2.3",
     "react": "^18",
     "react-dom": "^18",
-    "@supabase/supabase-js": "^2.39.0",
-    "@supabase/ssr": "^0.3.0",
-    "@anthropic-ai/sdk": "^0.24.0",
+    "@supabase/supabase-js": "^2.50.0",
+    "@supabase/ssr": "^0.6.0",
+    "@anthropic-ai/sdk": "^0.36.0",
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
