@@ -10,6 +10,14 @@ function getSupabase(token: string) {
   )
 }
 
+// Para leer company_profile sin depender del token del usuario
+function getServiceSupabase() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  )
+}
+
 export async function POST(req: NextRequest) {
   const token = req.headers.get('Authorization')?.replace('Bearer ', '')
   if (!token) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
@@ -23,8 +31,18 @@ export async function POST(req: NextRequest) {
   const { data: lead } = await supabase
     .from('leads').select('company, name, website, brief').eq('id', leadId).single()
 
-  const { data: profile } = await supabase
+  // Leer esencia con cliente de servicio para evitar problemas de RLS
+  const serviceSupabase = getServiceSupabase()
+  const { data: profile } = await serviceSupabase
     .from('company_profile').select('essence').eq('user_id', user.id).single()
+
+  // brief puede venir como string (text col) o como objeto (jsonb col)
+  let brief = lead?.brief || null
+  if (typeof brief === 'string') {
+    try { brief = JSON.parse(brief) } catch { brief = null }
+  }
+
+  console.log('[email gen] lead:', lead?.company, '| brief:', !!brief, '| essence:', !!profile?.essence, '| notes:', voiceNotes?.length || 0)
 
   let email = null
   if (result === 'interested' || result === 'followup') {
@@ -33,7 +51,7 @@ export async function POST(req: NextRequest) {
       result,
       voiceNotes || '',
       profile?.essence || '',
-      lead?.brief || null,
+      brief,
       lead?.website || ''
     )
   }
