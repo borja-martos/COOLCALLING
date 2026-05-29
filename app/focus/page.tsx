@@ -94,6 +94,15 @@ export default function FocusPage() {
     if (!lead || savingResult) return
     setSavingResult(true)
     const xp = calcXpForResult(result)
+
+    // 1. Mostrar XP inmediatamente — sin esperar la API
+    setCallResult({ result, xpEarned: xp, email: undefined })
+    setStats(s => ({ ...s, xp: s.xp + xp, callsToday: s.callsToday + 1 }))
+    setShowXpFloat(true)
+    setTimeout(() => setShowXpFloat(false), 1500)
+    setState('xp-reward')
+
+    // 2. Guardar llamada + generar email en background
     const { data: { session } } = await supabase.auth.getSession()
     const res = await fetch('/api/calls', {
       method: 'POST',
@@ -102,15 +111,11 @@ export default function FocusPage() {
     })
     const json = await res.json()
     setSavingResult(false)
-    setCallResult({ result, xpEarned: xp, email: json.email })
-    setStats(s => ({ ...s, xp: s.xp + xp, callsToday: s.callsToday + 1 }))
-    setShowXpFloat(true)
-    setTimeout(() => setShowXpFloat(false), 1500)
+
     if (result === 'interested' || result === 'followup') {
-      setState('xp-reward')
+      setCallResult({ result, xpEarned: xp, email: json.email })
       setTimeout(() => setState('email-generated'), 2200)
     } else {
-      setState('xp-reward')
       setTimeout(() => nextLead(), 2200)
     }
   }
@@ -142,6 +147,7 @@ export default function FocusPage() {
           background: light ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.08)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           textDecoration: 'none', fontSize: 16,
+          color: 'white',
         }}>✕</Link>
       </div>
     </div>
