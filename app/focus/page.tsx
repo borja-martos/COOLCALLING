@@ -298,12 +298,21 @@ export default function FocusPage() {
               <div style={{ fontSize: 64, fontWeight: 900, color: 'var(--black)', letterSpacing: '-0.05em', lineHeight: 1, marginBottom: 24 }}>
                 {lead.company || lead.name}
               </div>
-              <div style={{ background: 'var(--gray)', borderRadius: 20, padding: '20px 24px', minHeight: 80, textAlign: 'left' }}>
-                <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--gray-mid)', marginBottom: 8 }}>Nota de voz</div>
-                <div style={{ fontSize: 15, lineHeight: 1.6, color: transcript ? 'var(--black)' : 'var(--gray-mid)', fontStyle: transcript ? 'normal' : 'italic' }}>
-                  {transcript || 'Pulsa Dictar para grabar...'}
-                  {isRecording && <span className="transcript-cursor" />}
+              <div style={{ background: 'var(--gray)', borderRadius: 20, padding: '20px 24px', textAlign: 'left' }}>
+                <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--gray-mid)', marginBottom: 8 }}>
+                  Notas {isRecording && <span className="transcript-cursor" />}
                 </div>
+                <textarea
+                  value={transcript}
+                  onChange={e => setTranscript(e.target.value)}
+                  placeholder="Dicta o escribe tus notas aquí..."
+                  style={{
+                    width: '100%', minHeight: 80, background: 'transparent',
+                    border: 'none', outline: 'none', resize: 'none',
+                    fontSize: 15, lineHeight: 1.6, fontFamily: 'HostGrotesk, sans-serif',
+                    color: 'var(--black)', boxSizing: 'border-box',
+                  }}
+                />
               </div>
               <div style={{ fontSize: 11, color: 'var(--gray-mid)', lineHeight: 1.6, marginTop: 8, textAlign: 'left' }}>
                 🎙️ El dictado requiere permisos de micrófono activados en tu navegador. En Mac, también puedes pulsar <strong>Fn dos veces</strong> para activar el dictado del sistema.
