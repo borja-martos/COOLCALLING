@@ -125,7 +125,7 @@ function sunPos(date,lat,lng){
 
 /* ---------- estado ---------- */
 let lat0=0,lon0=0,kx=1,ky=110540;
-let B=[],V=[],grid=new Map(),Hmax=10,SUN=[],day=[0,NS-1],scoresReady=false,stamp=0,seen=new Int32Array(1);
+let B=[],V=[],grid=new Map(),cellMax=new Map(),Hmax=10,SUN=[],day=[0,NS-1],scoresReady=false,stamp=0,seen=new Int32Array(1);
 const CELL=30, Z0=1.2; // altura de los ojos sentado
 const key=(i,j)=>(i+50000)*100000+(j+50000);
 const toXY=(la,lo)=>[(lo-lon0)*kx,(la-lat0)*ky];
@@ -242,7 +242,7 @@ async function fromOverpass(bd){
 async function analyze(){
   if(busy){again=true;return}
   let bd=map.getBounds();const c=bd.getCenter();let tile=inSev(c.lat,c.lng);
-  if(tile){const pb=bd.pad(0.4),[pw,ph]=sizeOf(pb);if(pw<=2600&&ph<=2600&&covered(pb))bd=pb;tile=covered(bd)}
+  if(tile){const pb=bd.pad(0.25),[pw,ph]=sizeOf(pb);if(pw<=2600&&ph<=2600&&covered(pb))bd=pb;tile=covered(bd)}
   const [w,h]=sizeOf(bd);
   if(w>2600||h>2600){status('Zona demasiado grande ('+(w/1000).toFixed(1)+' × '+(h/1000).toFixed(1)+' km). Acerca el zoom hasta 2 km o menos.');return}
   busy=true;$('#analyze').disabled=true;$('#analyze').textContent='Analizando…';
@@ -255,28 +255,34 @@ async function analyze(){
 }
 function build(blds,vens,c){
   lat0=c.lat;lon0=c.lng;kx=111320*Math.cos(lat0*rad);
-  B=[];V=[];grid=new Map();let known=0;
+  B=[];V=[];grid=new Map();cellMax=new Map();let known=0;
   for(const b of blds){const [hh,k]=heightOf(b.t);for(const r of b.rings){B.push({p:r.map(q=>toXY(q[0],q[1])),h:hh,k,t:b.t});known+=k}}
   for(const v of vens){const os=v.t.outdoor_seating;V.push({id:v.id,name:v.name||'(sin nombre)',t:v.t,la:v.la,lo:v.lo,terr:!!os&&os!=='no',xy:toXY(v.la,v.lo)})}
   Hmax=0;
   B.forEach((b,i)=>{let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const q of b.p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])}b.bb=[x0,y0,x1,y1];Hmax=Math.max(Hmax,b.h);
-    for(let I=Math.floor(x0/CELL);I<=Math.floor(x1/CELL);I++)for(let J=Math.floor(y0/CELL);J<=Math.floor(y1/CELL);J++){const k=key(I,J);(grid.get(k)||grid.set(k,[]).get(k)).push(i)}});
+    for(let I=Math.floor(x0/CELL);I<=Math.floor(x1/CELL);I++)for(let J=Math.floor(y0/CELL);J<=Math.floor(y1/CELL);J++){const k=key(I,J);(grid.get(k)||grid.set(k,[]).get(k)).push(i);if(!(cellMax.get(k)>=b.h))cellMax.set(k,b.h)}});
   seen=new Int32Array(B.length);
-  V.forEach(placeTerrace);
   $('#summary').textContent=B.length.toLocaleString('es')+' edificios ('+Math.round(100*known/Math.max(1,B.length))+'% con altura o plantas en OSM) · '+V.filter(v=>v.terr).length+' locales con terraza'+(V.some(v=>!v.terr)?' · '+V.filter(v=>!v.terr).length+' sin dato':'')+(SEV&&inSev(c.lat,c.lng)?' · plano de Sevilla del '+SEV.date.split('-').reverse().join('/'):'');
   computeAll();
 }
 
 /* ---------- ubicación ---------- */
+function showMe(p){
+  me=[p.coords.latitude,p.coords.longitude];meLayer.clearLayers();
+  L.circle(me,{radius:Math.min(p.coords.accuracy,300),weight:0,fillColor:'#2b7cff',fillOpacity:.12,interactive:false}).addTo(meLayer);
+  L.circleMarker(me,{radius:8,color:'#fff',weight:3,fillColor:'#2b7cff',fillOpacity:1}).bindPopup('Estás aquí').addTo(meLayer);
+  $('#nearlbl').hidden=false;
+}
 function locate(){
   if(!navigator.geolocation){status('Tu navegador no permite la geolocalización.');return}
   status('Buscando tu ubicación…');
+  const err=e=>status(e.code===1?'Has denegado el permiso de ubicación. Actívalo para ketch.es en los ajustes del navegador (en iPhone: Ajustes › Privacidad › Localización › Safari).':'No he podido obtener tu ubicación. Inténtalo de nuevo.');
+  let first=null;
+  // 1) posición rápida (wifi/antenas o reciente), 2) afinado con GPS sin bloquear
   navigator.geolocation.getCurrentPosition(p=>{
-    me=[p.coords.latitude,p.coords.longitude];meLayer.clearLayers();
-    L.circle(me,{radius:Math.min(p.coords.accuracy,300),weight:0,fillColor:'#2b7cff',fillOpacity:.12,interactive:false}).addTo(meLayer);
-    L.circleMarker(me,{radius:8,color:'#fff',weight:3,fillColor:'#2b7cff',fillOpacity:1}).bindPopup('Estás aquí').addTo(meLayer);
-    $('#nearlbl').hidden=false;status('');lastArea=null;map.setView(me,17);scheduleAnalyze(true);
-  },e=>status(e.code===1?'Has denegado el permiso de ubicación. Actívalo para ketch.es en los ajustes del navegador (en iPhone: Ajustes › Privacidad › Localización › Safari).':'No he podido obtener tu ubicación. Inténtalo de nuevo.'),{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+    first=[p.coords.latitude,p.coords.longitude];showMe(p);status('');lastArea=null;map.setView(me,17);scheduleAnalyze(true);
+    navigator.geolocation.getCurrentPosition(q=>{showMe(q);if(map.distance(first,me)>120){map.setView(me,map.getZoom())}else render()},()=>{},{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+  },err,{enableHighAccuracy:false,timeout:8000,maximumAge:300000});
 }
 const distTxt=v=>{if(!me)return '';const d=map.distance(me,[v.la,v.lo]);return d<1000?'a '+Math.round(d/10)*10+' m · ':'a '+(d/1000).toFixed(1).replace('.',',')+' km · '};
 
@@ -307,8 +313,9 @@ function lit(px,py,sun){
   const ta=Math.tan(sun.alt),dx=sun.dx,dy=sun.dy,maxD=Math.min(500,(Hmax-Z0)/ta);
   stamp++;
   for(let s=0;s<=maxD;s+=CELL/2){
-    const I=Math.floor((px+dx*s)/CELL),J=Math.floor((py+dy*s)/CELL);
-    for(const i of grid.get(key(I,J))||[]){
+    const I=Math.floor((px+dx*s)/CELL),J=Math.floor((py+dy*s)/CELL),k=key(I,J),cm=cellMax.get(k);
+    if(!(cm>Z0+Math.max(0,s-CELL)*ta))continue;
+    for(const i of grid.get(k)){
       if(seen[i]===stamp)continue;seen[i]=stamp;
       const b=B[i],p=b.p;if(b.h<=Z0)continue;
       let best=Infinity;
@@ -327,8 +334,14 @@ function computeAll(){
   const up=SUN.map((s,i)=>s.alt>0?i:-1).filter(i=>i>=0);
   day=up.length?[Math.max(0,up[0]-1),Math.min(NS-1,up[up.length-1]+1)]:[0,NS-1];
   const sl=$('#slider');sl.min=day[0];sl.max=day[1];
-  for(const v of V){v.sc=SUN.map(s=>v.pts.length?v.pts.filter(q=>lit(q[0],q[1],s)).length/v.pts.length:0)}
-  scoresReady=true;setTime();
+  for(const v of V)v.sc=null;
+  scoresReady=true;ensureScores();setTime();
+}
+function ensureScores(){
+  const all=$('#all').checked;
+  for(const v of V){if(v.sc||!(all||v.terr))continue;
+    if(!v.pts)placeTerrace(v);
+    v.sc=SUN.map(s=>v.pts.length?v.pts.filter(q=>lit(q[0],q[1],s)).length/v.pts.length:0)}
 }
 const cur=()=>+$('#slider').value;
 const stOf=x=>x>=0.66?'sun':x>0?'part':'shade';
@@ -362,7 +375,7 @@ function render(){
   if(!scoresReady)return;
   const i=cur(),all=$('#all').checked,only=$('#onlysun').checked;
   venueLayer.clearLayers();
-  let list=V.filter(v=>all||v.terr);
+  let list=V.filter(v=>(all||v.terr)&&v.sc);
   for(const v of list){
     const st=stOf(v.sc[i]);
     L.circleMarker([v.la,v.lo],{radius:v.terr?7:5,color:'#fff',weight:2,fillColor:v.terr?COL[st]:'#9a958c',fillOpacity:v.terr?1:.85}).bindPopup(()=>popup(v)).addTo(venueLayer);
@@ -384,8 +397,9 @@ $('#list').addEventListener('click',e=>{const it=e.target.closest('.it');if(!it)
 $('#list').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.click()});
 let raf=0;$('#slider').addEventListener('input',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(setTime)});
 $('#date').addEventListener('change',computeAll);
-$('#defh').addEventListener('change',()=>{if(!B.length)return;B.forEach(b=>{if(!b.k)b.h=heightOf(b.t)[0]});Hmax=Math.max(...B.map(b=>b.h));V.forEach(placeTerrace);computeAll()});
-['#onlysun','#all','#near'].forEach(s=>$(s).addEventListener('change',render));
+$('#defh').addEventListener('change',()=>{if(!B.length)return;B.forEach(b=>{if(!b.k)b.h=heightOf(b.t)[0]});Hmax=Math.max(...B.map(b=>b.h));cellMax=new Map();for(const [k,arr] of grid)cellMax.set(k,Math.max(...arr.map(i=>B[i].h)));V.forEach(v=>{v.pts=null});computeAll()});
+['#onlysun','#near'].forEach(s=>$(s).addEventListener('change',render));
+$('#all').addEventListener('change',()=>{if(!scoresReady)return;if($('#all').checked)status('Calculando sol del resto de locales…');setTimeout(()=>{ensureScores();render();status('')},20)});
 $('#sh').addEventListener('change',()=>city.draw());
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function goNow(){if($('#date').value!==today()){$('#date').value=today();computeAll()}const d=new Date(),m=d.getHours()*60+d.getMinutes();$('#slider').value=Math.max(day[0],Math.min(day[1],Math.round((m-SLOT0)/STEP)));setTime()}
