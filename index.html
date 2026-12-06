@@ -33,6 +33,13 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:0}
 #analyze{position:absolute;z-index:500;left:50%;transform:translateX(-50%);bottom:16px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 #status{position:absolute;z-index:500;left:12px;top:12px;max-width:min(420px,calc(100% - 70px));background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.1)}
 #status:empty{display:none}
+#addbtn{position:absolute;z-index:500;right:10px;top:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);font-weight:600}
+#addbtn.on{background:var(--sun);border-color:var(--sun);color:#1c1a17}
+#addform{position:absolute;z-index:600;left:10px;right:10px;bottom:12px;max-width:420px;margin:auto;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:8px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#addform[hidden]{display:none}
+#addform small{color:var(--mut);font-size:13px}
+#addform .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+select{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;min-height:40px;font-size:16px}
 .legend{position:absolute;z-index:500;right:10px;bottom:16px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px;display:grid;gap:2px}
 .dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
 aside{overflow:auto;border-left:1px solid var(--line);display:flex;flex-direction:column}
@@ -51,6 +58,15 @@ aside{overflow:auto;border-left:1px solid var(--line);display:flex;flex-directio
   <div id="map"></div>
   <div id="status"></div>
   <button id="analyze" class="pri">Analizar esta zona</button>
+  <button id="addbtn" type="button">+ Añadir local</button>
+  <form id="addform" hidden>
+    <b>Nuevo local</b>
+    <input id="addname" type="text" placeholder="Nombre (ej. Maestro Bar)" maxlength="80" required>
+    <div class="row"><select id="addtype" aria-label="Tipo"><option value="bar">Bar</option><option value="restaurant">Restaurante</option><option value="cafe">Cafetería</option></select>
+    <label><input type="checkbox" id="addterr" checked> Tiene terraza</label></div>
+    <small>Se coloca donde has tocado el mapa. Lo verán todos los que usen la herramienta.</small>
+    <div class="row"><button class="pri" type="submit">Guardar</button><button type="button" id="addcancel">Cancelar</button></div>
+  </form>
   <div class="legend"><span><span class="dot" style="background:var(--sun)"></span>Sol</span><span><span class="dot" style="background:var(--part)"></span>Sol parcial</span><span><span class="dot" style="background:var(--shade)"></span>Sombra</span><span><span class="dot" style="background:#9a958c;width:9px;height:9px"></span>Sin dato de terraza</span></div>
 </div>
 <aside>
@@ -96,7 +112,7 @@ input[type=range]{width:100%;accent-color:var(--sun);height:32px}
   <div id="summary"></div>
 </div>
 <div id="list"><div class="empty">Mueve el mapa a la zona que quieras (máx. unos 2 km) y pulsa «Analizar esta zona».</div></div>
-<p class="note">Datos: edificios, alturas y terrazas de OpenStreetMap. Sevilla, Madrid, Barcelona, Valencia, Málaga, Cádiz, Granada, Córdoba, Alicante, Bilbao, San Sebastián, Zaragoza y Palma van precargadas (extracto de Geofabrik); el resto se consulta al momento vía Overpass; búsqueda con Nominatim. Cuando un edificio no tiene altura en OSM se estima por plantas (3,2 m/planta) o con la altura por defecto. No se tienen en cuenta árboles, toldos, sombrillas ni nubes. Horas en la zona horaria de tu dispositivo. La terraza se sitúa en la acera frente a la fachada más cercana al local.</p>
+<p class="note">Datos: edificios, alturas y terrazas de OpenStreetMap. Sevilla, Madrid, Barcelona, Valencia, Málaga, Cádiz, Granada, Córdoba, Alicante, Bilbao, San Sebastián, Zaragoza y Palma van precargadas (extracto de Geofabrik); el resto se consulta al momento vía Overpass. Si falta un local, añádelo con «+ Añadir local»: se guarda en el servidor y lo ve todo el que use la herramienta; búsqueda con Nominatim. Cuando un edificio no tiene altura en OSM se estima por plantas (3,2 m/planta) o con la altura por defecto. No se tienen en cuenta árboles, toldos, sombrillas ni nubes. Horas en la zona horaria de tu dispositivo. La terraza se sitúa en la acera frente a la fachada más cercana al local.</p>
 </aside>
 </main>
 
@@ -255,6 +271,7 @@ async function analyze(){
     if(!tile)CITY=null;
     const [blds,vens]=tile?await loadTiles(bd):await fromOverpass(bd);
     status('Calculando sol y sombras…');await new Promise(r=>setTimeout(r,20));
+    for(const u of USER)if(bd.contains([u.lat,u.lon]))vens.push({id:'user/'+u.id,name:u.name,la:u.lat,lo:u.lon,t:{name:u.name,amenity:u.type,outdoor_seating:u.terr?'yes':'',user:u.id}});
     build(blds,vens,c);lastArea=bd;status('');
   }catch(x){status(x.message)}
   finally{busy=false;$('#analyze').disabled=false;$('#analyze').textContent='Analizar esta zona';if(again){again=false;scheduleAnalyze(true)}}
@@ -373,9 +390,9 @@ function popup(v){
   const i=cur(),st=stOf(v.sc[i]),t=v.t;
   const g='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent((t.name||'')+' '+v.la+','+v.lo);
   return '<b>'+esc(v.name)+'</b><br><span style="color:#777">'+esc([t.amenity,t.cuisine].filter(Boolean).join(' · '))+'</span><br>'+
-    (v.terr?'':'<i>OSM no indica si tiene terraza</i><br>')+
+    (v.terr?'':'<i>'+(t.user?'Sin terraza':'OSM no indica si tiene terraza')+'</i><br>')+
     'A las '+fmt(SLOT0+i*STEP)+': <b>'+LABEL[st]+'</b><br>Sol: '+esc(rtext(v))+'<br>'+
-    '<a href="'+g+'" target="_blank" rel="noopener">Google Maps</a> · <a href="https://www.openstreetmap.org/'+esc(v.id)+'" target="_blank" rel="noopener">OSM</a>';
+    '<a href="'+g+'" target="_blank" rel="noopener">Google Maps</a>'+(t.user?' · <i>añadido a mano</i> · <a href="#" data-del="'+esc(t.user)+'">Borrar</a>':' · <a href="https://www.openstreetmap.org/'+esc(v.id)+'" target="_blank" rel="noopener">OSM</a>');
 }
 function render(){
   if(!scoresReady)return;
@@ -424,7 +441,30 @@ $('#search').addEventListener('submit',async e=>{
 });
 $('#date').value=today();
 const d0=new Date();$('#slider').value=Math.max(0,Math.min(NS-1,Math.round((d0.getHours()*60+d0.getMinutes()-SLOT0)/STEP)));
-loadIndex().then(async()=>{await analyze();if(B.length)goNow();
+/* ---------- locales añadidos a mano ---------- */
+let USER=[],pick=null,pickMk=null;
+async function loadUser(){try{const r=await fetch('api.php',{cache:'no-store'});if(r.ok){const j=await r.json();if(Array.isArray(j))USER=j}}catch(x){}}
+function endAdd(){$('#addbtn').classList.remove('on');$('#addform').hidden=true;pick=null;if(pickMk){pickMk.remove();pickMk=null}map.off('click',onPick);if(/Toca en el mapa/.test($('#status').textContent))status('')}
+function onPick(e){pick=e.latlng;if(pickMk)pickMk.remove();pickMk=L.circleMarker(pick,{radius:9,color:'#1c1a17',weight:3,fillColor:'#f6b40e',fillOpacity:1}).addTo(map);status('');$('#addform').hidden=false;$('#addname').focus()}
+$('#addbtn').addEventListener('click',()=>{if($('#addbtn').classList.contains('on')){endAdd();return}$('#addbtn').classList.add('on');map.closePopup();status('Toca en el mapa el sitio exacto de la terraza');map.on('click',onPick)});
+$('#addcancel').addEventListener('click',endAdd);
+$('#addform').addEventListener('submit',async e=>{
+  e.preventDefault();if(!pick)return;const name=$('#addname').value.trim();if(!name)return;
+  const btn=$('#addform button[type=submit]');btn.disabled=true;
+  try{
+    const r=await fetch('api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,lat:pick.lat,lon:pick.lng,type:$('#addtype').value,terr:$('#addterr').checked})});
+    const j=await r.json();if(!r.ok||!j.item)throw new Error(j.error||('HTTP '+r.status));
+    USER.push(j.item);$('#addname').value='';endAdd();lastArea=null;await analyze();status('«'+j.item.name+'» añadido.');setTimeout(()=>{if(/añadido\.$/.test($('#status').textContent))status('')},3000);
+  }catch(x){status('No se pudo guardar: '+x.message)}
+  finally{btn.disabled=false}
+});
+document.addEventListener('click',async e=>{
+  const a=e.target.closest('[data-del]');if(!a)return;e.preventDefault();
+  const id=a.dataset.del,u=USER.find(x=>x.id===id);if(!u||!confirm('¿Borrar «'+u.name+'»?'))return;
+  try{const r=await fetch('api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'delete',id})});if(!r.ok)throw new Error('HTTP '+r.status);
+    USER=USER.filter(x=>x.id!==id);map.closePopup();lastArea=null;analyze()}catch(x){status('No se pudo borrar: '+x.message)}
+});
+Promise.all([loadIndex(),loadUser()]).then(async()=>{await analyze();if(B.length)goNow();
   try{const st=await navigator.permissions.query({name:'geolocation'});if(st.state==='granted')locate()}catch(x){}});
 }
 </script>
