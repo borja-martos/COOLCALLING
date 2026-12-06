@@ -29,6 +29,7 @@ h1 i{width:18px;height:18px;border-radius:50%;background:var(--sun);box-shadow:0
 main{display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:0}
 #mapwrap{position:relative;min-height:0}
 #map{position:absolute;inset:0;background:#e9e6e0}
+.tiles{filter:grayscale(.85) brightness(1.06) contrast(.9)}
 #analyze{position:absolute;z-index:500;left:50%;transform:translateX(-50%);bottom:16px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 #status{position:absolute;z-index:500;left:12px;top:12px;max-width:min(420px,calc(100% - 70px));background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.1)}
 #status:empty{display:none}
@@ -129,7 +130,7 @@ const toXY=(la,lo)=>[(lo-lon0)*kx,(la-lat0)*ky];
 
 /* ---------- mapa ---------- */
 const map=L.map('map',{preferCanvas:true}).setView([37.3925,-5.9905],17);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap · © CARTO',subdomains:'abcd',maxZoom:20}).addTo(map);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',maxZoom:19,className:'tiles'}).addTo(map);
 map.createPane('city').style.zIndex=390;
 const venueLayer=L.layerGroup().addTo(map);
 
@@ -162,10 +163,24 @@ const city=new City().addTo(map);
 
 /* ---------- datos ---------- */
 const status=t=>{$('#status').textContent=t};
-async function overpass(q){
-  const eps=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+async function overpass(q,label){
+  const eps=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
   let err;
-  for(const u of eps){try{const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}catch(x){err=x}}
+  for(let round=0;round<3;round++){
+    for(const u of eps){
+      status(label+(round||u!==eps[0]?' (reintentando con otro servidor…)':'…'));
+      try{
+        const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),45000);
+        const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ctl.signal});
+        clearTimeout(tm);
+        if(!r.ok)throw new Error('HTTP '+r.status);
+        const j=await r.json();
+        if(j.remark&&/runtime error|timed out/i.test(j.remark))throw new Error(j.remark);
+        return j;
+      }catch(x){err=x}
+    }
+    await new Promise(r=>setTimeout(r,3000*(round+1)));
+  }
   throw err;
 }
 const num=v=>{const m=String(v??'').replace(',','.').match(/\d+(\.\d+)?/);return m?parseFloat(m[0]):NaN};
@@ -187,13 +202,18 @@ async function analyze(){
   const w=map.distance([c.lat,bd.getWest()],[c.lat,bd.getEast()]),h=map.distance([bd.getSouth(),c.lng],[bd.getNorth(),c.lng]);
   if(w>2600||h>2600){status('Zona demasiado grande ('+(w/1000).toFixed(1)+' × '+(h/1000).toFixed(1)+' km). Acerca el zoom hasta 2 km o menos.');return}
   lat0=c.lat;lon0=c.lng;kx=111320*Math.cos(lat0*rad);
-  const m=200/ky, mx=200/kx;
+  const m=150/ky, mx=150/kx;
   const bb=[bd.getSouth(),bd.getWest(),bd.getNorth(),bd.getEast()].map(v=>v.toFixed(6)).join(',');
   const bb2=[bd.getSouth()-m,bd.getWest()-mx,bd.getNorth()+m,bd.getEast()+mx].map(v=>v.toFixed(6)).join(',');
-  const q=`[out:json][timeout:90];(way["building"](${bb2});relation["building"]["type"="multipolygon"](${bb2}););out geom;nwr["amenity"~"^(restaurant|cafe|bar|pub|fast_food|ice_cream|biergarten)$"](${bb});out center tags;`;
-  $('#analyze').disabled=true;status('Descargando edificios y locales de OpenStreetMap…');
+  const qV=`[out:json][timeout:25];nwr["amenity"~"^(restaurant|cafe|bar|pub|fast_food|ice_cream|biergarten)$"](${bb});out center tags;`;
+  const qB=`[out:json][timeout:60];(way["building"](${bb2});relation["building"]["type"="multipolygon"](${bb2}););out geom;`;
+  $('#analyze').disabled=true;
   let data;
-  try{data=await overpass(q)}catch(x){status('No se pudo descargar de Overpass ('+x.message+'). Prueba otra vez en unos segundos.');$('#analyze').disabled=false;return}
+  try{
+    const dv=await overpass(qV,'Descargando bares y restaurantes');
+    const db=await overpass(qB,'Descargando edificios y alturas');
+    data={elements:db.elements.concat(dv.elements)};
+  }catch(x){status('Los servidores de OpenStreetMap están saturados ahora mismo ('+x.message+'). Pulsa «Analizar esta zona» de nuevo en un minuto.');$('#analyze').disabled=false;return}
   status('Procesando '+data.elements.length.toLocaleString('es')+' elementos…');
   await new Promise(r=>setTimeout(r,20));
   B=[];V=[];grid=new Map();
