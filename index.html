@@ -46,12 +46,12 @@ main{width:min(1240px,100%);margin:0 auto;padding:0 max(4vw,16px) 40px;display:g
 #mapwrap{position:relative;height:calc(100vh - 120px);min-height:420px;border-radius:26px;overflow:hidden;background:#eceae6}
 #map{position:absolute;inset:0;background:#eceae6}
 .tiles{filter:grayscale(1) brightness(1.08) contrast(.85)}
-#analyze{position:absolute;z-index:500;left:50%;transform:translateX(-50%);bottom:132px;white-space:nowrap}
-#timebar{position:absolute;z-index:550;left:10px;right:10px;bottom:10px;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-radius:24px;padding:12px 14px 6px;box-shadow:0 10px 30px rgba(0,0,0,.16)}
+#analyze{position:absolute;z-index:500;left:50%;transform:translateX(-50%);bottom:150px;white-space:nowrap}
+#timebar{position:absolute;z-index:550;left:10px;right:10px;bottom:10px;background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(10px) saturate(1.3);backdrop-filter:blur(10px) saturate(1.3);border:1px solid rgba(255,255,255,.7);border-radius:24px;padding:12px 14px 6px;box-shadow:0 10px 30px rgba(0,0,0,.16)}
 #timebar .clock{display:flex;align-items:center;gap:10px}
 #timebar .tinfo{flex:1;min-width:0}
 #timebar #hh{display:block;font-size:34px;font-weight:300;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}
-#timebar #suninfo{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--mut);font-size:12.5px;line-height:1.25;margin-top:2px}
+#timebar #suninfo{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#5d5852;font-size:12.5px;line-height:1.25;margin-top:2px}
 [hidden]{display:none!important}
 #timebar #compass{width:40px;height:40px;flex:none;color:var(--ink)}
 #timebar button{min-height:40px;padding:8px 14px;flex:none}
@@ -190,6 +190,7 @@ const map=L.map('map',{preferCanvas:true}).setView([39.4699,-0.3763],17);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',maxZoom:19,className:'tiles'}).addTo(map);
 map.createPane('city').style.zIndex=390;
 const venueLayer=L.layerGroup().addTo(map);
+new ResizeObserver(()=>{$('#analyze').style.bottom=($('#timebar').offsetHeight+24)+'px'}).observe($('#timebar'));
 for(const el of ['#timebar','#addform','#analyze','#addbtn'])L.DomEvent.disableClickPropagation(document.querySelector(el)),L.DomEvent.disableScrollPropagation(document.querySelector(el));
 
 const BINS=[[8,'#f1efec'],[14,'#e6e2dd'],[20,'#d9d4ce'],[30,'#c8c2ba'],[1e9,'#b1aaa1']];
