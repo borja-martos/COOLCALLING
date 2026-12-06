@@ -205,11 +205,13 @@ async function loadIndex(){try{const r=await fetch('sevilla/index.json',{cache:'
 const inSev=(la,lo)=>!!SEV&&la>SEV.S&&la<SEV.N&&lo>SEV.W&&lo<SEV.E;
 function scheduleAnalyze(force){clearTimeout(deb);deb=setTimeout(()=>{const c=map.getCenter();if(force||inSev(c.lat,c.lng))analyze()},force?60:500)}
 map.on('moveend',()=>{if(lastArea&&lastArea.contains(map.getBounds()))return;scheduleAnalyze(false)});
+function tileRange(bd){const k=111320*Math.cos(bd.getCenter().lat*rad),mla=150/ky,mlo=150/k;
+  return [Math.floor((bd.getSouth()-mla-SEV.S)/SEV.TLAT),Math.floor((bd.getNorth()+mla-SEV.S)/SEV.TLAT),Math.floor((bd.getWest()-mlo-SEV.W)/SEV.TLON),Math.floor((bd.getEast()+mlo-SEV.W)/SEV.TLON)]}
+function covered(bd){if(!SEV||!SEV.done)return !!SEV;const [i0,i1,j0,j1]=tileRange(bd),d=new Set(SEV.done),C=SEV.CH;
+  for(let i=Math.max(0,i0);i<=i1;i++)for(let j=Math.max(0,j0);j<=j1;j++)if(!d.has(Math.floor(i/C)+'_'+Math.floor(j/C)))return false;return true}
 function sizeOf(bd){const c=bd.getCenter();return [map.distance([c.lat,bd.getWest()],[c.lat,bd.getEast()]),map.distance([bd.getSouth(),c.lng],[bd.getNorth(),c.lng])]}
 async function loadTiles(bd){
-  const k=111320*Math.cos(bd.getCenter().lat*rad),mla=150/ky,mlo=150/k,have=new Set(SEV.tiles),ids=[];
-  const i0=Math.floor((bd.getSouth()-mla-SEV.S)/SEV.TLAT),i1=Math.floor((bd.getNorth()+mla-SEV.S)/SEV.TLAT);
-  const j0=Math.floor((bd.getWest()-mlo-SEV.W)/SEV.TLON),j1=Math.floor((bd.getEast()+mlo-SEV.W)/SEV.TLON);
+  const have=new Set(SEV.tiles),ids=[],[i0,i1,j0,j1]=tileRange(bd);
   for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)if(have.has(i+'_'+j))ids.push(i+'_'+j);
   if(ids.some(id=>!tileCache.has(id)))status('Cargando el plano de Sevilla…');
   const tiles=await Promise.all(ids.map(id=>tileCache.get(id)||fetch('sevilla/t_'+id+'.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(j=>{tileCache.set(id,j);return j})));
@@ -239,8 +241,8 @@ async function fromOverpass(bd){
 }
 async function analyze(){
   if(busy){again=true;return}
-  let bd=map.getBounds();const c=bd.getCenter(),tile=inSev(c.lat,c.lng);
-  if(tile){const pb=bd.pad(0.4),[pw,ph]=sizeOf(pb);if(pw<=2600&&ph<=2600)bd=pb}
+  let bd=map.getBounds();const c=bd.getCenter();let tile=inSev(c.lat,c.lng);
+  if(tile){const pb=bd.pad(0.4),[pw,ph]=sizeOf(pb);if(pw<=2600&&ph<=2600&&covered(pb))bd=pb;tile=covered(bd)}
   const [w,h]=sizeOf(bd);
   if(w>2600||h>2600){status('Zona demasiado grande ('+(w/1000).toFixed(1)+' × '+(h/1000).toFixed(1)+' km). Acerca el zoom hasta 2 km o menos.');return}
   busy=true;$('#analyze').disabled=true;
