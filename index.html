@@ -43,6 +43,7 @@ aside{overflow:auto;border-left:1px solid var(--line);display:flex;flex-directio
 <header>
   <h1><i></i>Terrazas al sol</h1>
   <form id="search"><input id="q" type="text" placeholder="Ciudad, barrio o calle… (ej. Alameda de Hércules, Sevilla)" aria-label="Buscar lugar"><button class="pri" type="submit">Ir</button></form>
+  <button type="button" id="loc" class="pri"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="vertical-align:-3px;margin-right:6px"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>Mi ubicación</button>
   <div class="chips" id="presets"></div>
 </header>
 <main>
@@ -87,6 +88,7 @@ input[type=range]{width:100%;accent-color:var(--sun);height:32px}
   <div class="row"><input id="date" type="date" aria-label="Fecha"><button id="now">Ahora</button><button id="play">▶ Reproducir</button></div>
   <div class="opts">
     <label><input type="checkbox" id="onlysun"> Solo con sol a esta hora</label>
+    <label id="nearlbl" hidden><input type="checkbox" id="near"> Más cercanos primero</label>
     <label><input type="checkbox" id="all"> Incluir locales sin dato de terraza</label>
     <label><input type="checkbox" id="sh" checked> Dibujar sombras</label>
     <label>Altura por defecto <input type="number" id="defh" value="10" min="3" max="40" step="1"> m</label>
@@ -197,53 +199,84 @@ function heightOf(t){
   return [+$('#defh').value||10,0];
 }
 
-async function analyze(){
-  const bd=map.getBounds(),c=map.getCenter();
-  const w=map.distance([c.lat,bd.getWest()],[c.lat,bd.getEast()]),h=map.distance([bd.getSouth(),c.lng],[bd.getNorth(),c.lng]);
-  if(w>2600||h>2600){status('Zona demasiado grande ('+(w/1000).toFixed(1)+' × '+(h/1000).toFixed(1)+' km). Acerca el zoom hasta 2 km o menos.');return}
-  lat0=c.lat;lon0=c.lng;kx=111320*Math.cos(lat0*rad);
-  const m=150/ky, mx=150/kx;
-  const bb=[bd.getSouth(),bd.getWest(),bd.getNorth(),bd.getEast()].map(v=>v.toFixed(6)).join(',');
-  const bb2=[bd.getSouth()-m,bd.getWest()-mx,bd.getNorth()+m,bd.getEast()+mx].map(v=>v.toFixed(6)).join(',');
-  const qV=`[out:json][timeout:25];nwr["amenity"~"^(restaurant|cafe|bar|pub|fast_food|ice_cream|biergarten)$"](${bb});out center tags;`;
-  const qB=`[out:json][timeout:60];(way["building"](${bb2});relation["building"]["type"="multipolygon"](${bb2}););out geom;`;
-  $('#analyze').disabled=true;
-  let data;
-  try{
-    const dv=await overpass(qV,'Descargando bares y restaurantes');
-    const db=await overpass(qB,'Descargando edificios y alturas');
-    data={elements:db.elements.concat(dv.elements)};
-  }catch(x){status('Los servidores de OpenStreetMap están saturados ahora mismo ('+x.message+'). Pulsa «Analizar esta zona» de nuevo en un minuto.');$('#analyze').disabled=false;return}
-  status('Procesando '+data.elements.length.toLocaleString('es')+' elementos…');
-  await new Promise(r=>setTimeout(r,20));
-  B=[];V=[];grid=new Map();
-  const vseen=new Set();let known=0;
-  for(const el of data.elements){
-    const t=el.tags||{};
-    if(t.building&&(el.geometry||el.members)){
-      const rings=el.geometry?[el.geometry]:el.members.filter(x=>x.role==='outer'&&x.geometry).map(x=>x.geometry);
-      const [hh,k]=heightOf(t);
-      for(const r of rings){
-        if(r.length<4)continue;
-        const p=r.slice(0,-1).map(g=>toXY(g.lat,g.lon));
-        B.push({p,h:hh,k,t});known+=k;
-      }
-    } else if(t.amenity&&(el.lat!=null||el.center)){
-      if(vseen.has(el.type+el.id))continue;vseen.add(el.type+el.id);
-      const os=t.outdoor_seating;if(os==='no')continue;
-      const la=el.lat??el.center.lat,lo=el.lon??el.center.lon;
-      V.push({id:el.type+'/'+el.id,name:t.name||'(sin nombre)',t,la,lo,terr:!!os&&os!=='no',xy:toXY(la,lo)});
-    }
+let SEV=null,lastArea=null,busy=false,again=false,deb=0,me=null;
+const tileCache=new Map(),meLayer=L.layerGroup().addTo(map);
+async function loadIndex(){try{const r=await fetch('sevilla/index.json',{cache:'no-cache'});if(r.ok)SEV=await r.json()}catch(x){}}
+const inSev=(la,lo)=>!!SEV&&la>SEV.S&&la<SEV.N&&lo>SEV.W&&lo<SEV.E;
+function scheduleAnalyze(force){clearTimeout(deb);deb=setTimeout(()=>{const c=map.getCenter();if(force||inSev(c.lat,c.lng))analyze()},force?60:500)}
+map.on('moveend',()=>{if(lastArea&&lastArea.contains(map.getBounds()))return;scheduleAnalyze(false)});
+function sizeOf(bd){const c=bd.getCenter();return [map.distance([c.lat,bd.getWest()],[c.lat,bd.getEast()]),map.distance([bd.getSouth(),c.lng],[bd.getNorth(),c.lng])]}
+async function loadTiles(bd){
+  const k=111320*Math.cos(bd.getCenter().lat*rad),mla=150/ky,mlo=150/k,have=new Set(SEV.tiles),ids=[];
+  const i0=Math.floor((bd.getSouth()-mla-SEV.S)/SEV.TLAT),i1=Math.floor((bd.getNorth()+mla-SEV.S)/SEV.TLAT);
+  const j0=Math.floor((bd.getWest()-mlo-SEV.W)/SEV.TLON),j1=Math.floor((bd.getEast()+mlo-SEV.W)/SEV.TLON);
+  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)if(have.has(i+'_'+j))ids.push(i+'_'+j);
+  if(ids.some(id=>!tileCache.has(id)))status('Cargando el plano de Sevilla…');
+  const tiles=await Promise.all(ids.map(id=>tileCache.get(id)||fetch('sevilla/t_'+id+'.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(j=>{tileCache.set(id,j);return j})));
+  const blds=[],vens=[];
+  for(const t of tiles){
+    for(const b of t.b){let la=0,lo=0;const d=b[4],ring=[];for(let q=0;q<d.length;q+=2){la+=d[q];lo+=d[q+1];ring.push([la/1e5,lo/1e5])}
+      blds.push({rings:[ring],t:{height:b[0]||'','building:levels':b[1]||'','roof:levels':b[2]||'',building:b[3]||'yes'}})}
+    for(const v of t.v)if(bd.contains([v[2],v[3]]))vens.push({id:v[0],name:v[1],la:v[2],lo:v[3],t:{name:v[1],amenity:v[4],cuisine:v[5],outdoor_seating:v[6],'addr:street':v[7]}});
   }
+  return [blds,vens];
+}
+async function fromOverpass(bd){
+  const k=111320*Math.cos(bd.getCenter().lat*rad),m=150/ky,mx=150/k,f=a=>a.map(v=>v.toFixed(6)).join(',');
+  const bb=f([bd.getSouth(),bd.getWest(),bd.getNorth(),bd.getEast()]),bb2=f([bd.getSouth()-m,bd.getWest()-mx,bd.getNorth()+m,bd.getEast()+mx]);
+  let dv,db;
+  try{
+    dv=await overpass(`[out:json][timeout:25];nwr["amenity"~"^(restaurant|cafe|bar|pub|fast_food|ice_cream|biergarten)$"](${bb});out center tags;`,'Descargando bares y restaurantes');
+    db=await overpass(`[out:json][timeout:60];(way["building"](${bb2});relation["building"]["type"="multipolygon"](${bb2}););out geom;`,'Descargando edificios y alturas');
+  }catch(x){throw new Error('Los servidores de OpenStreetMap están saturados ahora mismo ('+x.message+'). Pulsa «Analizar esta zona» de nuevo en un minuto.')}
+  const blds=[],vens=[],seen=new Set();
+  for(const el of db.elements){const t=el.tags||{};if(!t.building)continue;
+    const rings=(el.geometry?[el.geometry]:(el.members||[]).filter(x=>x.role==='outer'&&x.geometry).map(x=>x.geometry)).filter(r=>r.length>=4).map(r=>r.slice(0,-1).map(g=>[g.lat,g.lon]));
+    if(rings.length)blds.push({rings,t})}
+  for(const el of dv.elements){const t=el.tags||{},id=el.type+'/'+el.id;if(seen.has(id)||t.outdoor_seating==='no'||(el.lat==null&&!el.center))continue;seen.add(id);
+    vens.push({id,name:t.name,la:el.lat??el.center.lat,lo:el.lon??el.center.lon,t})}
+  return [blds,vens];
+}
+async function analyze(){
+  if(busy){again=true;return}
+  let bd=map.getBounds();const c=bd.getCenter(),tile=inSev(c.lat,c.lng);
+  if(tile){const pb=bd.pad(0.4),[pw,ph]=sizeOf(pb);if(pw<=2600&&ph<=2600)bd=pb}
+  const [w,h]=sizeOf(bd);
+  if(w>2600||h>2600){status('Zona demasiado grande ('+(w/1000).toFixed(1)+' × '+(h/1000).toFixed(1)+' km). Acerca el zoom hasta 2 km o menos.');return}
+  busy=true;$('#analyze').disabled=true;
+  try{
+    const [blds,vens]=tile?await loadTiles(bd):await fromOverpass(bd);
+    status('Calculando sol y sombras…');await new Promise(r=>setTimeout(r,20));
+    build(blds,vens,c);lastArea=bd;status('');
+  }catch(x){status(x.message)}
+  finally{busy=false;$('#analyze').disabled=false;if(again){again=false;scheduleAnalyze(true)}}
+}
+function build(blds,vens,c){
+  lat0=c.lat;lon0=c.lng;kx=111320*Math.cos(lat0*rad);
+  B=[];V=[];grid=new Map();let known=0;
+  for(const b of blds){const [hh,k]=heightOf(b.t);for(const r of b.rings){B.push({p:r.map(q=>toXY(q[0],q[1])),h:hh,k,t:b.t});known+=k}}
+  for(const v of vens){const os=v.t.outdoor_seating;V.push({id:v.id,name:v.name||'(sin nombre)',t:v.t,la:v.la,lo:v.lo,terr:!!os&&os!=='no',xy:toXY(v.la,v.lo)})}
   Hmax=0;
   B.forEach((b,i)=>{let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const q of b.p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])}b.bb=[x0,y0,x1,y1];Hmax=Math.max(Hmax,b.h);
     for(let I=Math.floor(x0/CELL);I<=Math.floor(x1/CELL);I++)for(let J=Math.floor(y0/CELL);J<=Math.floor(y1/CELL);J++){const k=key(I,J);(grid.get(k)||grid.set(k,[]).get(k)).push(i)}});
   seen=new Int32Array(B.length);
   V.forEach(placeTerrace);
-  $('#summary').textContent=B.length.toLocaleString('es')+' edificios ('+Math.round(100*known/Math.max(1,B.length))+'% con altura o plantas en OSM) · '+V.filter(v=>v.terr).length+' locales con terraza'+(V.some(v=>!v.terr)?' · '+V.filter(v=>!v.terr).length+' sin dato':'');
+  $('#summary').textContent=B.length.toLocaleString('es')+' edificios ('+Math.round(100*known/Math.max(1,B.length))+'% con altura o plantas en OSM) · '+V.filter(v=>v.terr).length+' locales con terraza'+(V.some(v=>!v.terr)?' · '+V.filter(v=>!v.terr).length+' sin dato':'')+(SEV&&inSev(c.lat,c.lng)?' · plano de Sevilla del '+SEV.date.split('-').reverse().join('/'):'');
   computeAll();
-  status('');$('#analyze').disabled=false;
 }
+
+/* ---------- ubicación ---------- */
+function locate(){
+  if(!navigator.geolocation){status('Tu navegador no permite la geolocalización.');return}
+  status('Buscando tu ubicación…');
+  navigator.geolocation.getCurrentPosition(p=>{
+    me=[p.coords.latitude,p.coords.longitude];meLayer.clearLayers();
+    L.circle(me,{radius:Math.min(p.coords.accuracy,300),weight:0,fillColor:'#2b7cff',fillOpacity:.12,interactive:false}).addTo(meLayer);
+    L.circleMarker(me,{radius:8,color:'#fff',weight:3,fillColor:'#2b7cff',fillOpacity:1}).bindPopup('Estás aquí').addTo(meLayer);
+    $('#nearlbl').hidden=false;status('');lastArea=null;map.setView(me,17);scheduleAnalyze(true);
+  },e=>status(e.code===1?'Has denegado el permiso de ubicación. Actívalo para ketch.es en los ajustes del navegador (en iPhone: Ajustes › Privacidad › Localización › Safari).':'No he podido obtener tu ubicación. Inténtalo de nuevo.'),{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+}
+const distTxt=v=>{if(!me)return '';const d=map.distance(me,[v.la,v.lo]);return d<1000?'a '+Math.round(d/10)*10+' m · ':'a '+(d/1000).toFixed(1).replace('.',',')+' km · '};
 
 /* ---------- geometría ---------- */
 function inPoly(x,y,p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
@@ -333,14 +366,14 @@ function render(){
     L.circleMarker([v.la,v.lo],{radius:v.terr?7:5,color:'#fff',weight:2,fillColor:v.terr?COL[st]:'#9a958c',fillOpacity:v.terr?1:.85}).bindPopup(()=>popup(v)).addTo(venueLayer);
   }
   if(only)list=list.filter(v=>v.sc[i]>0);
-  list.sort((a,b)=>(b.sc[i]-a.sc[i])||(b.terr-a.terr)||(sunMin(b)-sunMin(a)));
+  if(me&&$('#near').checked)list.sort((a,b)=>map.distance(me,[a.la,a.lo])-map.distance(me,[b.la,b.lo]));else list.sort((a,b)=>(b.sc[i]-a.sc[i])||(b.terr-a.terr)||(sunMin(b)-sunMin(a)));
   const span=day[1]-day[0]+1,pos=(i-day[0]+.5)/span*100;
   $('#list').innerHTML=list.length?list.slice(0,300).map((v,k)=>{
     const st=stOf(v.sc[i]);
     const cells=v.sc.slice(day[0],day[1]+1).map((x,j)=>'<i style="background:'+(SUN[day[0]+j].alt<=0?'var(--night)':COL[stOf(x)])+'"></i>').join('');
     return '<div class="it" data-k="'+V.indexOf(v)+'" tabindex="0"><h3>'+esc(v.name)+'<span><span class="dot" style="background:'+(v.terr?COL[st]:'#9a958c')+'"></span>'+LABEL[st]+'</span></h3>'+
       '<div class="tl">'+cells+'<em style="left:'+pos.toFixed(1)+'%"></em></div>'+
-      '<div class="rg">'+(v.terr?'':'Sin dato de terraza · ')+'Sol: <b>'+esc(rtext(v))+'</b> · '+Math.round(sunMin(v)/60*10)/10+' h</div></div>';
+      '<div class="rg">'+distTxt(v)+(v.terr?'':'Sin dato de terraza · ')+'Sol: <b>'+esc(rtext(v))+'</b> · '+Math.round(sunMin(v)/60*10)/10+' h</div></div>';
   }).join(''):'<div class="empty">'+(V.length?'Ningún local cumple el filtro a esta hora.':'No hay restaurantes con terraza registrados en esta zona. Prueba a marcar «Incluir locales sin dato de terraza».')+'</div>';
 }
 
@@ -350,25 +383,27 @@ $('#list').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.click()});
 let raf=0;$('#slider').addEventListener('input',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(setTime)});
 $('#date').addEventListener('change',computeAll);
 $('#defh').addEventListener('change',()=>{if(!B.length)return;B.forEach(b=>{if(!b.k)b.h=heightOf(b.t)[0]});Hmax=Math.max(...B.map(b=>b.h));V.forEach(placeTerrace);computeAll()});
-['#onlysun','#all'].forEach(s=>$(s).addEventListener('change',render));
+['#onlysun','#all','#near'].forEach(s=>$(s).addEventListener('change',render));
 $('#sh').addEventListener('change',()=>city.draw());
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function goNow(){if($('#date').value!==today()){$('#date').value=today();computeAll()}const d=new Date(),m=d.getHours()*60+d.getMinutes();$('#slider').value=Math.max(day[0],Math.min(day[1],Math.round((m-SLOT0)/STEP)));setTime()}
 $('#now').addEventListener('click',goNow);
 let timer=0;$('#play').addEventListener('click',()=>{if(timer){clearInterval(timer);timer=0;$('#play').textContent='▶ Reproducir';return}$('#play').textContent='❚❚ Pausa';timer=setInterval(()=>{const s=$('#slider');s.value=+s.value>=+s.max?s.min:+s.value+1;setTime()},450)});
-$('#analyze').addEventListener('click',analyze);
+$('#analyze').addEventListener('click',()=>{lastArea=null;analyze()});
+$('#loc').addEventListener('click',locate);
 $('#presets').innerHTML=PRESETS.map((p,i)=>'<button type="button" data-i="'+i+'">'+p[0]+'</button>').join('');
-$('#presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=PRESETS[+b.dataset.i];map.setView([p[1],p[2]],17);analyze()});
+$('#presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=PRESETS[+b.dataset.i];lastArea=null;map.setView([p[1],p[2]],17);scheduleAnalyze(true)});
 $('#search').addEventListener('submit',async e=>{
   e.preventDefault();const q=$('#q').value.trim();if(!q)return;status('Buscando «'+q+'»…');
   try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q));const j=await r.json();
     if(!j.length){status('No encuentro «'+q+'».');return}
-    map.setView([+j[0].lat,+j[0].lon],17);analyze();
+    lastArea=null;map.setView([+j[0].lat,+j[0].lon],17);scheduleAnalyze(true);
   }catch(x){status('Error en la búsqueda: '+x.message)}
 });
 $('#date').value=today();
 const d0=new Date();$('#slider').value=Math.max(0,Math.min(NS-1,Math.round((d0.getHours()*60+d0.getMinutes()-SLOT0)/STEP)));
-analyze().then(()=>{if(B.length)goNow()});
+loadIndex().then(async()=>{await analyze();if(B.length)goNow();
+  try{const st=await navigator.permissions.query({name:'geolocation'});if(st.state==='granted')locate()}catch(x){}});
 }
 </script>
 </body>

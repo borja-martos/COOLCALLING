@@ -1,0 +1,21 @@
+name: Plano de Sevilla
+on:
+  push:
+    branches: [terrazas-al-sol]
+    paths: ["tools/build_sevilla.py", ".github/workflows/sevilla.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/build_sevilla.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
+          git add sevilla
+          git commit -m "Actualiza plano de Sevilla" || echo "Sin cambios"
+          git push
