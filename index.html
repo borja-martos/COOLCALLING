@@ -24,7 +24,7 @@ h1{font-size:22px;margin:0;font-weight:800;letter-spacing:-.01em;display:flex;al
 h1 i{width:18px;height:18px;border-radius:50%;background:var(--sun);box-shadow:0 0 0 4px rgba(246,180,14,.25);display:inline-block}
 #search{display:flex;gap:6px;flex:1 1 320px;max-width:520px}
 #search input{flex:1}
-.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-bottom:2px;scrollbar-width:none}.chips button{flex:none}
 .chips button{min-height:34px;padding:4px 10px;font-size:14px}
 main{display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:0}
 #mapwrap{position:relative;min-height:0}
@@ -96,7 +96,7 @@ input[type=range]{width:100%;accent-color:var(--sun);height:32px}
   <div id="summary"></div>
 </div>
 <div id="list"><div class="empty">Mueve el mapa a la zona que quieras (máx. unos 2 km) y pulsa «Analizar esta zona».</div></div>
-<p class="note">Datos: edificios, alturas y terrazas de OpenStreetMap (vía Overpass); búsqueda con Nominatim. Cuando un edificio no tiene altura en OSM se estima por plantas (3,2 m/planta) o con la altura por defecto. No se tienen en cuenta árboles, toldos, sombrillas ni nubes. Horas en la zona horaria de tu dispositivo. La terraza se sitúa en la acera frente a la fachada más cercana al local.</p>
+<p class="note">Datos: edificios, alturas y terrazas de OpenStreetMap. Sevilla, Madrid, Barcelona, Valencia, Málaga, Cádiz, Granada, Córdoba, Alicante, Bilbao, San Sebastián, Zaragoza y Palma van precargadas (extracto de Geofabrik); el resto se consulta al momento vía Overpass; búsqueda con Nominatim. Cuando un edificio no tiene altura en OSM se estima por plantas (3,2 m/planta) o con la altura por defecto. No se tienen en cuenta árboles, toldos, sombrillas ni nubes. Horas en la zona horaria de tu dispositivo. La terraza se sitúa en la acera frente a la fachada más cercana al local.</p>
 </aside>
 </main>
 
@@ -107,7 +107,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rad=Math.PI/180, SLOT0=6*60, STEP=15, NS=68; // 06:00 → 22:45
 const fmt=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
-const PRESETS=[['Sevilla',37.3925,-5.9905],['Madrid',40.4122,-3.7065],['Málaga',36.7213,-4.4214],['Valencia',39.4627,-0.3745],['Barcelona',41.3848,2.1810],['Cádiz',36.5320,-6.2965]];
+const PRESETS=[['Sevilla',37.3925,-5.9905],['Madrid',40.4122,-3.7065],['Málaga',36.7213,-4.4214],['Valencia',39.4627,-0.3745],['Barcelona',41.3848,2.1810],['Cádiz',36.5320,-6.2965],['Granada',37.1760,-3.5980],['Córdoba',37.8800,-4.7790],['Alicante',38.3450,-0.4820],['Bilbao',43.2590,-2.9250],['San Sebastián',43.3200,-1.9850],['Zaragoza',41.6530,-0.8790],['Palma',39.5700,2.6500]];
 
 /* ---------- posición solar (algoritmo de SunCalc) ---------- */
 function sunPos(date,lat,lng){
@@ -199,10 +199,13 @@ function heightOf(t){
   return [+$('#defh').value||10,0];
 }
 
-let SEV=null,lastArea=null,busy=false,again=false,deb=0,me=null;
+let CITIES=[],CITY=null,SEV=null,lastArea=null,busy=false,again=false,deb=0,me=null;
+const IDX=new Map();
 const tileCache=new Map(),meLayer=L.layerGroup().addTo(map);
-async function loadIndex(){try{const r=await fetch('sevilla/index.json',{cache:'no-cache'});if(r.ok)SEV=await r.json()}catch(x){}}
-const inSev=(la,lo)=>!!SEV&&la>SEV.S&&la<SEV.N&&lo>SEV.W&&lo<SEV.E;
+async function loadIndex(){try{const r=await fetch('datos/ciudades.json',{cache:'no-cache'});if(r.ok)CITIES=(await r.json()).cities||[]}catch(x){}}
+const cityAt=(la,lo)=>CITIES.find(c=>la>c.S&&la<c.N&&lo>c.W&&lo<c.E)||null;
+const inSev=(la,lo)=>!!cityAt(la,lo);
+async function useCity(c){if(!IDX.has(c.id)){const r=await fetch('datos/'+c.id+'/index.json',{cache:'no-cache'});if(!r.ok)throw new Error('HTTP '+r.status);IDX.set(c.id,await r.json())}CITY=c;SEV=IDX.get(c.id)}
 function scheduleAnalyze(force){clearTimeout(deb);deb=setTimeout(()=>{const c=map.getCenter();if(force||inSev(c.lat,c.lng))analyze()},force?60:500)}
 map.on('moveend',()=>{if(lastArea&&lastArea.contains(map.getBounds()))return;scheduleAnalyze(false)});
 function tileRange(bd){const k=111320*Math.cos(bd.getCenter().lat*rad),mla=150/ky,mlo=150/k;
@@ -213,8 +216,9 @@ function sizeOf(bd){const c=bd.getCenter();return [map.distance([c.lat,bd.getWes
 async function loadTiles(bd){
   const have=new Set(SEV.tiles),ids=[],[i0,i1,j0,j1]=tileRange(bd);
   for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)if(have.has(i+'_'+j))ids.push(i+'_'+j);
-  if(ids.some(id=>!tileCache.has(id)))status('Cargando el plano de Sevilla…');
-  const tiles=await Promise.all(ids.map(id=>tileCache.get(id)||fetch('sevilla/t_'+id+'.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(j=>{tileCache.set(id,j);return j})));
+  const P=CITY.id+'/t_';
+  if(ids.some(id=>!tileCache.has(P+id)))status('Cargando el plano de '+CITY.name+'…');
+  const tiles=await Promise.all(ids.map(id=>tileCache.get(P+id)||fetch('datos/'+P+id+'.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(j=>{tileCache.set(P+id,j);return j})));
   const blds=[],vens=[];
   for(const t of tiles){
     for(const b of t.b){let la=0,lo=0;const d=b[4],ring=[];for(let q=0;q<d.length;q+=2){la+=d[q];lo+=d[q+1];ring.push([la/1e5,lo/1e5])}
@@ -241,12 +245,14 @@ async function fromOverpass(bd){
 }
 async function analyze(){
   if(busy){again=true;return}
-  let bd=map.getBounds();const c=bd.getCenter();let tile=inSev(c.lat,c.lng);
-  if(tile){const pb=bd.pad(0.25),[pw,ph]=sizeOf(pb);if(pw<=2600&&ph<=2600&&covered(pb))bd=pb;tile=covered(bd)}
-  const [w,h]=sizeOf(bd);
-  if(w>2600||h>2600){status('Zona demasiado grande ('+(w/1000).toFixed(1)+' × '+(h/1000).toFixed(1)+' km). Acerca el zoom hasta 2 km o menos.');return}
   busy=true;$('#analyze').disabled=true;$('#analyze').textContent='Analizando…';
   try{
+    let bd=map.getBounds();const c=bd.getCenter(),city=cityAt(c.lat,c.lng);let tile=false;
+    if(city){try{await useCity(city);tile=true}catch(x){}}
+    if(tile){const pb=bd.pad(0.25),[pw,ph]=sizeOf(pb);if(pw<=2600&&ph<=2600&&covered(pb))bd=pb;tile=covered(bd)}
+    const [w,h]=sizeOf(bd);
+    if(w>2600||h>2600){status('Zona demasiado grande ('+(w/1000).toFixed(1)+' × '+(h/1000).toFixed(1)+' km). Acerca el zoom hasta 2 km o menos.');return}
+    if(!tile)CITY=null;
     const [blds,vens]=tile?await loadTiles(bd):await fromOverpass(bd);
     status('Calculando sol y sombras…');await new Promise(r=>setTimeout(r,20));
     build(blds,vens,c);lastArea=bd;status('');
@@ -262,7 +268,7 @@ function build(blds,vens,c){
   B.forEach((b,i)=>{let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const q of b.p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])}b.bb=[x0,y0,x1,y1];Hmax=Math.max(Hmax,b.h);
     for(let I=Math.floor(x0/CELL);I<=Math.floor(x1/CELL);I++)for(let J=Math.floor(y0/CELL);J<=Math.floor(y1/CELL);J++){const k=key(I,J);(grid.get(k)||grid.set(k,[]).get(k)).push(i);if(!(cellMax.get(k)>=b.h))cellMax.set(k,b.h)}});
   seen=new Int32Array(B.length);
-  $('#summary').textContent=B.length.toLocaleString('es')+' edificios ('+Math.round(100*known/Math.max(1,B.length))+'% con altura o plantas en OSM) · '+V.filter(v=>v.terr).length+' locales con terraza'+(V.some(v=>!v.terr)?' · '+V.filter(v=>!v.terr).length+' sin dato':'')+(SEV&&inSev(c.lat,c.lng)?' · plano de Sevilla del '+SEV.date.split('-').reverse().join('/'):'');
+  $('#summary').textContent=B.length.toLocaleString('es')+' edificios ('+Math.round(100*known/Math.max(1,B.length))+'% con altura o plantas en OSM) · '+V.filter(v=>v.terr).length+' locales con terraza'+(V.some(v=>!v.terr)?' · '+V.filter(v=>!v.terr).length+' sin dato':'')+(CITY?' · plano de '+CITY.name+' del '+SEV.date.split('-').reverse().join('/'):'');
   computeAll();
 }
 
