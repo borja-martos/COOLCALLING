@@ -168,11 +168,11 @@ const status=t=>{$('#status').textContent=t};
 async function overpass(q,label){
   const eps=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
   let err;
-  for(let round=0;round<3;round++){
+  for(let round=0;round<2;round++){
     for(const u of eps){
       status(label+(round||u!==eps[0]?' (reintentando con otro servidor…)':'…'));
       try{
-        const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),45000);
+        const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),25000);
         const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ctl.signal});
         clearTimeout(tm);
         if(!r.ok)throw new Error('HTTP '+r.status);
@@ -181,7 +181,7 @@ async function overpass(q,label){
         return j;
       }catch(x){err=x}
     }
-    await new Promise(r=>setTimeout(r,3000*(round+1)));
+    await new Promise(r=>setTimeout(r,2000));
   }
   throw err;
 }
@@ -245,13 +245,13 @@ async function analyze(){
   if(tile){const pb=bd.pad(0.4),[pw,ph]=sizeOf(pb);if(pw<=2600&&ph<=2600&&covered(pb))bd=pb;tile=covered(bd)}
   const [w,h]=sizeOf(bd);
   if(w>2600||h>2600){status('Zona demasiado grande ('+(w/1000).toFixed(1)+' × '+(h/1000).toFixed(1)+' km). Acerca el zoom hasta 2 km o menos.');return}
-  busy=true;$('#analyze').disabled=true;
+  busy=true;$('#analyze').disabled=true;$('#analyze').textContent='Analizando…';
   try{
     const [blds,vens]=tile?await loadTiles(bd):await fromOverpass(bd);
     status('Calculando sol y sombras…');await new Promise(r=>setTimeout(r,20));
     build(blds,vens,c);lastArea=bd;status('');
   }catch(x){status(x.message)}
-  finally{busy=false;$('#analyze').disabled=false;if(again){again=false;scheduleAnalyze(true)}}
+  finally{busy=false;$('#analyze').disabled=false;$('#analyze').textContent='Analizar esta zona';if(again){again=false;scheduleAnalyze(true)}}
 }
 function build(blds,vens,c){
   lat0=c.lat;lon0=c.lng;kx=111320*Math.cos(lat0*rad);

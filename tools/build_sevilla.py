@@ -1,48 +1,16 @@
-"""Descarga de OpenStreetMap los edificios (con altura) y los bares/restaurantes de Sevilla
-y los guarda en cuadrantes JSON compactos dentro de sevilla/ para la herramienta Terrazas al sol."""
-import json, math, os, re, time, urllib.parse, urllib.request
+"""Convierte un extracto GeoJSONSeq de OpenStreetMap (edificios y bares/restaurantes de Sevilla,
+generado con osmium a partir del archivo de Andalucía de Geofabrik) en cuadrantes JSON compactos
+dentro de sevilla/ para la herramienta Terrazas al sol.
+
+Uso: python3 tools/build_sevilla.py sevilla.geojsonseq
+"""
+import json, math, os, re, sys, time
 
 S, W, N, E = 37.330, -6.040, 37.445, -5.895      # término municipal de Sevilla (aprox.)
 TLAT, TLON = 0.005, 0.006                        # cuadrante ~550 x 530 m
-CH = 2                                           # cuadrantes por lado en cada consulta
-EPS = ["https://overpass-api.de/api/interpreter",
-       "https://overpass.kumi.systems/api/interpreter",
-       "https://overpass.private.coffee/api/interpreter"]
+AMEN = {"restaurant", "cafe", "bar", "pub", "fast_food", "ice_cream", "biergarten"}
 SPECIAL = {"church", "cathedral", "garage", "garages", "shed", "kiosk", "carport", "hut", "roof"}
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sevilla")
-
-
-LOG = []
-
-
-def log(*a):
-    line = " ".join(str(x) for x in a)
-    print(line, flush=True)
-    LOG.append(line)
-
-
-def overpass(query):
-    for attempt in range(6):
-        url = EPS[attempt % len(EPS)]
-        try:
-            data = urllib.parse.urlencode({"data": query}).encode()
-            req = urllib.request.Request(url, data=data, headers={"User-Agent": "terrazas-al-sol (ketch.es)"})
-            with urllib.request.urlopen(req, timeout=240) as r:
-                j = json.load(r)
-            rem = j.get("remark", "")
-            if "runtime error" in rem or "timed out" in rem:
-                raise RuntimeError(rem)
-            return j
-        except Exception as e:  # noqa: BLE001
-            body = ""
-            if hasattr(e, "read"):
-                try:
-                    body = e.read()[:200].decode("utf-8", "replace").replace("\n", " ")
-                except Exception:  # noqa: BLE001
-                    pass
-            log("  reintento", attempt + 1, url, repr(e), body)
-            time.sleep(20 * (attempt + 1))
-    return None
 
 
 def num(v):
@@ -50,73 +18,79 @@ def num(v):
     return float(m.group(0)) if m else 0.0
 
 
-def main():
+def tid(la, lo):
+    return f"{math.floor((la - S) / TLAT)}_{math.floor((lo - W) / TLON)}"
+
+
+def outers(geom):
+    if geom["type"] == "Polygon":
+        return [geom["coordinates"][0]]
+    if geom["type"] == "MultiPolygon":
+        return [p[0] for p in geom["coordinates"]]
+    return []
+
+
+def main(path):
     os.makedirs(OUT, exist_ok=True)
-    tiles = {}
-    seen_b, seen_v = set(), set()
-    done = []
-    ni, nj = math.ceil((N - S) / TLAT), math.ceil((E - W) / TLON)
-    chunks = [(ci, cj) for ci in range(0, ni, CH) for cj in range(0, nj, CH)]
-    for n, (ci, cj) in enumerate(chunks, 1):
-        s, w = S + ci * TLAT, W + cj * TLON
-        bb = f"{s:.5f},{w:.5f},{s + CH * TLAT:.5f},{w + CH * TLON:.5f}"
-        log(f"[{n}/{len(chunks)}] {bb}")
-        q = (f'[out:json][timeout:200];(way["building"]({bb});relation["building"]["type"="multipolygon"]({bb}););out geom;'
-             f'nwr["amenity"~"^(restaurant|cafe|bar|pub|fast_food|ice_cream|biergarten)$"]({bb});out center tags;')
-        res = overpass(q)
-        if res is None:
-            log("  FALLO cuadrante", ci, cj)
-            continue
-        done.append(f"{ci // CH}_{cj // CH}")
-        for el in res["elements"]:
-            t = el.get("tags", {})
-            key = el["type"] + str(el["id"])
-            if t.get("building") and ("geometry" in el or "members" in el):
-                if key in seen_b:
-                    continue
-                seen_b.add(key)
-                rings = [el["geometry"]] if "geometry" in el else [m["geometry"] for m in el["members"] if m.get("role") == "outer" and m.get("geometry")]
+    tiles, nb, nv = {}, 0, 0
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip().lstrip("\x1e")
+            if not line:
+                continue
+            f = json.loads(line)
+            t, g = f.get("properties") or {}, f.get("geometry")
+            if not g:
+                continue
+            fid = str(f.get("id", ""))
+            osm_id = {"n": "node/", "w": "way/", "r": "relation/", "a": "way/"}.get(fid[:1], "") + fid[1:]
+            if t.get("building") and g["type"] in ("Polygon", "MultiPolygon"):
                 h = num(t.get("height"))
                 if h and re.search(r"ft|'", str(t.get("height"))):
                     h *= 0.3048
-                rec = [round(h, 1), num(t.get("building:levels")), num(t.get("roof:levels")), t["building"] if t["building"] in SPECIAL else ""]
-                for r in rings:
-                    if len(r) < 4:
+                rec = [round(h, 1), num(t.get("building:levels")), num(t.get("roof:levels")),
+                       t["building"] if t["building"] in SPECIAL else ""]
+                for ring in outers(g):
+                    if len(ring) < 4:
                         continue
-                    pts = [(round(g["lat"] * 1e5), round(g["lon"] * 1e5)) for g in r[:-1]]
-                    la = sum(p[0] for p in pts) / len(pts) / 1e5
-                    lo = sum(p[1] for p in pts) / len(pts) / 1e5
+                    pts = [(round(la * 1e5), round(lo * 1e5)) for lo, la in ring[:-1]]
+                    cla = sum(p[0] for p in pts) / len(pts) / 1e5
+                    clo = sum(p[1] for p in pts) / len(pts) / 1e5
+                    if not (S <= cla < N and W <= clo < E):
+                        continue
                     flat, pa, po = [], 0, 0
                     for a, o in pts:
                         flat += [a - pa, o - po]
                         pa, po = a, o
-                    tid = f"{math.floor((la - S) / TLAT)}_{math.floor((lo - W) / TLON)}"
-                    tiles.setdefault(tid, {"b": [], "v": []})["b"].append(rec + [flat])
-            elif t.get("amenity") and ("lat" in el or "center" in el):
-                if key in seen_v or t.get("outdoor_seating") == "no":
+                    tiles.setdefault(tid(cla, clo), {"b": [], "v": []})["b"].append(rec + [flat])
+                    nb += 1
+            if t.get("amenity") in AMEN and t.get("outdoor_seating") != "no":
+                if g["type"] == "Point":
+                    lo, la = g["coordinates"]
+                else:
+                    r = (outers(g) or [[]])[0]
+                    if not r:
+                        continue
+                    lo = sum(p[0] for p in r) / len(r)
+                    la = sum(p[1] for p in r) / len(r)
+                if not (S <= la < N and W <= lo < E):
                     continue
-                seen_v.add(key)
-                la = el.get("lat", el.get("center", {}).get("lat"))
-                lo = el.get("lon", el.get("center", {}).get("lon"))
-                tid = f"{math.floor((la - S) / TLAT)}_{math.floor((lo - W) / TLON)}"
-                tiles.setdefault(tid, {"b": [], "v": []})["v"].append(
-                    [f"{el['type']}/{el['id']}", t.get("name", ""), round(la, 6), round(lo, 6),
-                     t.get("amenity", ""), t.get("cuisine", ""), t.get("outdoor_seating", ""), t.get("addr:street", "")])
-        time.sleep(5)
-    for f in os.listdir(OUT):
-        if f.startswith("t_"):
-            os.remove(os.path.join(OUT, f))
-    for tid, d in tiles.items():
-        with open(os.path.join(OUT, f"t_{tid}.json"), "w") as fh:
+                tiles.setdefault(tid(la, lo), {"b": [], "v": []})["v"].append(
+                    [osm_id, t.get("name", ""), round(la, 6), round(lo, 6), t.get("amenity", ""),
+                     t.get("cuisine", ""), t.get("outdoor_seating", ""), t.get("addr:street", "")])
+                nv += 1
+    for fn in os.listdir(OUT):
+        if fn.startswith("t_") or fn == "log.txt":
+            os.remove(os.path.join(OUT, fn))
+    for k, d in tiles.items():
+        with open(os.path.join(OUT, f"t_{k}.json"), "w") as fh:
             json.dump(d, fh, ensure_ascii=False, separators=(",", ":"))
     idx = {"S": S, "W": W, "N": N, "E": E, "TLAT": TLAT, "TLON": TLON, "tiles": sorted(tiles),
-           "date": time.strftime("%Y-%m-%d"), "CH": CH, "done": done, "buildings": len(seen_b), "venues": len(seen_v)}
+           "date": time.strftime("%Y-%m-%d"), "buildings": nb, "venues": nv}
     with open(os.path.join(OUT, "index.json"), "w") as fh:
         json.dump(idx, fh, separators=(",", ":"))
-    log("Listo:", len(seen_b), "edificios,", len(seen_v), "locales,", len(tiles), "cuadrantes,", len(done), "de", len(chunks), "bloques")
-    with open(os.path.join(OUT, "log.txt"), "w") as fh:
-        fh.write("\n".join(LOG))
+    print("Listo:", nb, "edificios,", nv, "locales,", len(tiles), "cuadrantes")
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1])
