@@ -46,7 +46,18 @@ main{width:min(1240px,100%);margin:0 auto;padding:0 max(4vw,16px) 40px;display:g
 #mapwrap{position:relative;height:calc(100vh - 120px);min-height:420px;border-radius:26px;overflow:hidden;background:#eceae6}
 #map{position:absolute;inset:0;background:#eceae6}
 .tiles{filter:grayscale(1) brightness(1.08) contrast(.85)}
-#analyze{position:absolute;z-index:500;left:50%;transform:translateX(-50%);bottom:16px;white-space:nowrap}
+#analyze{position:absolute;z-index:500;left:50%;transform:translateX(-50%);bottom:132px;white-space:nowrap}
+#timebar{position:absolute;z-index:550;left:10px;right:10px;bottom:10px;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-radius:24px;padding:12px 14px 6px;box-shadow:0 10px 30px rgba(0,0,0,.16)}
+#timebar .clock{display:flex;align-items:center;gap:10px}
+#timebar .tinfo{flex:1;min-width:0}
+#timebar #hh{display:block;font-size:34px;font-weight:300;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}
+#timebar #suninfo{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--mut);font-size:12.5px;line-height:1.25;margin-top:2px}
+[hidden]{display:none!important}
+#timebar #compass{width:40px;height:40px;flex:none;color:var(--ink)}
+#timebar button{min-height:40px;padding:8px 14px;flex:none}
+#timebar #play{width:44px;padding:0}
+#timebar input[type=range]{width:100%;accent-color:var(--sun);height:30px;margin:4px 0 0}
+#addform{z-index:600}
 #status{position:absolute;z-index:500;left:12px;top:12px;max-width:min(420px,calc(100% - 170px));background:#fff;border-radius:18px;padding:9px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.12)}
 #status:empty{display:none}
 #addbtn{position:absolute;z-index:500;right:12px;top:12px;font-size:14px;min-height:40px;padding:8px 14px}
@@ -55,7 +66,7 @@ main{width:min(1240px,100%);margin:0 auto;padding:0 max(4vw,16px) 40px;display:g
 #addform[hidden]{display:none}
 #addform small{color:var(--mut);font-size:13px}
 #addform .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.legend{position:absolute;z-index:500;right:12px;bottom:16px;background:#fff;border-radius:18px;padding:8px 12px;font-size:13px;display:grid;gap:2px;box-shadow:0 6px 20px rgba(0,0,0,.1)}
+.legend{position:absolute;z-index:500;right:12px;top:62px;background:#fff;border-radius:18px;padding:8px 12px;font-size:13px;display:grid;gap:2px;box-shadow:0 6px 20px rgba(0,0,0,.1)}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:0}
 .leaflet-popup-content-wrapper{border-radius:20px}.leaflet-popup-content{font:14px/1.5 Outfit,system-ui,sans-serif}.leaflet-container a{color:#a56a00}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.mapcard{position:relative;top:0;border-radius:30px;padding:8px}#mapwrap{height:62vh;border-radius:24px}.legend{display:none}}
@@ -94,6 +105,14 @@ main{width:min(1240px,100%);margin:0 auto;padding:0 max(4vw,16px) 40px;display:g
     <small>Se coloca donde has tocado el mapa. Lo verán todos los que usen la herramienta.</small>
     <div class="row"><button class="pri" type="submit">Guardar</button><button type="button" id="addcancel">Cancelar</button></div>
   </form>
+  <div id="timebar">
+    <div class="clock">
+    <svg id="compass" viewBox="-25 -25 50 50" aria-hidden="true"><circle r="22" fill="none" stroke="currentColor" stroke-opacity=".25"/><text y="-13" text-anchor="middle" font-size="8" fill="currentColor" opacity=".6">N</text><g id="sunarrow"><line x1="0" y1="0" x2="0" y2="-15" stroke="#f7b500" stroke-width="3" stroke-linecap="round"/><circle cy="-17" r="4.5" fill="#f7b500"/></g></svg>
+    <div class="tinfo"><b id="hh">--:--</b><small id="suninfo">Analiza una zona para empezar</small></div>
+    <button id="now" type="button">Ahora</button><button id="play" type="button" aria-label="Reproducir el día">▶</button>
+  </div>
+  <input id="slider" type="range" min="0" max="67" value="24" aria-label="Hora del día">
+  </div>
   <div class="legend"><span><span class="dot" style="background:var(--sun)"></span>Sol</span><span><span class="dot" style="background:var(--part)"></span>Sol parcial</span><span><span class="dot" style="background:var(--shade)"></span>Sombra</span><span><span class="dot" style="background:#c9c4be"></span>Sin dato de terraza</span></div>
 </div></div>
 <aside>
@@ -101,11 +120,6 @@ main{width:min(1240px,100%);margin:0 auto;padding:0 max(4vw,16px) 40px;display:g
 aside{display:grid;gap:14px}
 .ctl{background:var(--dots),var(--card);border-radius:30px;padding:20px;display:grid;gap:12px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.clock{display:flex;align-items:center;gap:14px}
-.clock b{font-size:60px;font-weight:300;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}
-.clock small{color:var(--mut);display:block;font-size:14px;line-height:1.35}
-#compass{width:50px;height:50px;flex:none;color:var(--ink)}
-input[type=range]{width:100%;accent-color:var(--sun);height:32px}
 .opts{display:flex;gap:8px 16px;flex-wrap:wrap;font-size:14px;color:#55504b}
 .opts label{display:flex;gap:7px;align-items:center}
 .opts input[type=number]{width:76px;min-height:34px;padding:4px 12px}
@@ -126,12 +140,7 @@ input[type=range]{width:100%;accent-color:var(--sun);height:32px}
 .note{font-size:12px;color:var(--mut);padding:0 8px 20px;line-height:1.5;margin:0}
 </style>
 <div class="ctl">
-  <div class="clock">
-    <svg id="compass" viewBox="-25 -25 50 50" aria-hidden="true"><circle r="22" fill="none" stroke="currentColor" stroke-opacity=".25"/><text y="-13" text-anchor="middle" font-size="8" fill="currentColor" opacity=".6">N</text><g id="sunarrow"><line x1="0" y1="0" x2="0" y2="-15" stroke="#f7b500" stroke-width="3" stroke-linecap="round"/><circle cy="-17" r="4.5" fill="#f7b500"/></g></svg>
-    <div><b id="hh">--:--</b><small id="suninfo">Analiza una zona para empezar</small></div>
-  </div>
-  <input id="slider" type="range" min="0" max="67" value="24" aria-label="Hora del día">
-  <div class="row"><input id="date" type="date" aria-label="Fecha"><button id="now">Ahora</button><button id="play">▶ Reproducir</button></div>
+  <div class="row"><label for="date" style="color:#55504b;font-size:14px">Día</label><input id="date" type="date" aria-label="Fecha"></div>
   <div class="opts">
     <label><input type="checkbox" id="onlysun"> Solo con sol a esta hora</label>
     <label id="nearlbl" hidden><input type="checkbox" id="near"> Más cercanos primero</label>
@@ -181,6 +190,7 @@ const map=L.map('map',{preferCanvas:true}).setView([39.4699,-0.3763],17);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',maxZoom:19,className:'tiles'}).addTo(map);
 map.createPane('city').style.zIndex=390;
 const venueLayer=L.layerGroup().addTo(map);
+for(const el of ['#timebar','#addform','#analyze','#addbtn'])L.DomEvent.disableClickPropagation(document.querySelector(el)),L.DomEvent.disableScrollPropagation(document.querySelector(el));
 
 const BINS=[[8,'#f1efec'],[14,'#e6e2dd'],[20,'#d9d4ce'],[30,'#c8c2ba'],[1e9,'#b1aaa1']];
 function hull(P){P.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],up=[];for(const p of P){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}for(let i=P.length-1;i>=0;i--){const p=P[i];while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}up.pop();lo.pop();return lo.concat(up)}
@@ -459,7 +469,7 @@ $('#sh').addEventListener('change',()=>city.draw());
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function goNow(){if($('#date').value!==today()){$('#date').value=today();computeAll()}const d=new Date(),m=d.getHours()*60+d.getMinutes();$('#slider').value=Math.max(day[0],Math.min(day[1],Math.round((m-SLOT0)/STEP)));setTime()}
 $('#now').addEventListener('click',goNow);
-let timer=0;$('#play').addEventListener('click',()=>{if(timer){clearInterval(timer);timer=0;$('#play').textContent='▶ Reproducir';return}$('#play').textContent='❚❚ Pausa';timer=setInterval(()=>{const s=$('#slider');s.value=+s.value>=+s.max?s.min:+s.value+1;setTime()},450)});
+let timer=0;$('#play').addEventListener('click',()=>{if(timer){clearInterval(timer);timer=0;$('#play').textContent='▶';return}$('#play').textContent='❚❚';timer=setInterval(()=>{const s=$('#slider');s.value=+s.value>=+s.max?s.min:+s.value+1;setTime()},450)});
 $('#analyze').addEventListener('click',()=>{lastArea=null;analyze()});
 $('#loc').addEventListener('click',locate);
 $('#presets').innerHTML=PRESETS.map((p,i)=>'<button type="button" data-i="'+i+'"'+(i?'':' class="on"')+'>'+p[0]+'</button>').join('');
