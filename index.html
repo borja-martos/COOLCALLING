@@ -56,6 +56,11 @@ main{width:min(1240px,100%);margin:0 auto;padding:0 max(4vw,16px) 40px;display:g
 #timebar #compass{width:40px;height:40px;flex:none;color:var(--ink)}
 #timebar button{min-height:40px;padding:8px 14px;flex:none}
 #timebar #play{width:44px;padding:0}
+#wx{font-size:13px;color:#5d5852;margin-top:8px;display:flex;gap:6px 14px;flex-wrap:wrap}
+#wx b{color:var(--ink);font-weight:500}
+#wxwarn{margin-top:8px;background:rgba(255,236,170,.9);border-radius:14px;padding:8px 12px;font-size:13.5px;line-height:1.35;color:#4d3a00}
+#wxwarn b{font-weight:600}
+.chip.cloud{background:#eef0f2;color:#4b5563}
 #timebar input[type=range]{width:100%;accent-color:var(--sun);height:30px;margin:4px 0 0}
 #addform{z-index:600}
 #status{position:absolute;z-index:500;left:68px;top:12px;max-width:min(420px,calc(100% - 210px));background:#fff;border-radius:18px;padding:9px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.12)}
@@ -115,6 +120,8 @@ main{width:min(1240px,100%);margin:0 auto;padding:0 max(4vw,16px) 40px;display:g
     <div class="tinfo"><b id="hh">--:--</b><small id="suninfo">Analiza una zona para empezar</small></div>
     <button id="now" type="button">Ahora</button><button id="play" type="button" aria-label="Reproducir el día">▶</button>
   </div>
+  <div id="wx" hidden></div>
+  <div id="wxwarn" hidden></div>
   <input id="slider" type="range" min="0" max="67" value="24" aria-label="Hora del día">
   </div>
   <div class="legend"><span><span class="dot" style="background:var(--sun)"></span>Sol</span><span><span class="dot" style="background:var(--part)"></span>Sol parcial</span><span><span class="dot" style="background:var(--shade)"></span>Sombra</span><span><span class="dot" style="background:#c9c4be"></span>Sin dato de terraza</span></div>
@@ -427,7 +434,7 @@ function computeAll(){
   day=up.length?[Math.max(0,up[0]-1),Math.min(NS-1,up[up.length-1]+1)]:[0,NS-1];
   const sl=$('#slider');sl.min=day[0];sl.max=day[1];
   for(const v of V)v.sc=null;
-  scoresReady=true;ensureScores();setTime();
+  scoresReady=true;ensureScores();setTime();loadWx();
 }
 function ensureScores(){
   const all=$('#all').checked;
@@ -443,6 +450,32 @@ function ranges(v){const out=[];let a=-1;for(let i=day[0];i<=day[1]+1;i++){const
 const rtext=v=>{const r=ranges(v);return r.length?r.map(([a,b])=>fmt(SLOT0+a*STEP)+'–'+fmt(SLOT0+b*STEP)).join(', '):'sin sol directo este día'};
 const sunMin=v=>v.sc.slice(day[0],day[1]+1).reduce((a,b)=>a+b,0)*STEP;
 
+/* ---------- tiempo (Open-Meteo, sin clave) ---------- */
+let WX=null,wxKey='';
+const WXD=c=>c===0?'Despejado':c===1?'Casi despejado':c===2?'Parcialmente nuboso':c===3?'Cubierto':c===45||c===48?'Niebla':c>=51&&c<=57?'Llovizna':c>=61&&c<=67?'Lluvia':c>=71&&c<=77?'Nieve':c>=80&&c<=82?'Chubascos':c>=95?'Tormenta':'';
+async function loadWx(){
+  const d=$('#date').value,c=map.getCenter(),k=d+'|'+c.lat.toFixed(1)+','+c.lng.toFixed(1);
+  if(k===wxKey)return;wxKey=k;WX=null;$('#wx').hidden=true;$('#wxwarn').hidden=true;
+  try{
+    const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Madrid';
+    const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+c.lat.toFixed(3)+'&longitude='+c.lng.toFixed(3)+'&hourly=cloud_cover,precipitation_probability,weather_code&timezone='+encodeURIComponent(tz)+'&start_date='+d+'&end_date='+d);
+    if(!r.ok)return;const j=await r.json();if(wxKey!==k||!j.hourly)return;WX=j.hourly;setTime();
+  }catch(x){}
+}
+function wxAt(i){if(!WX)return null;const h=Math.floor((SLOT0+i*STEP)/60);const cc=WX.cloud_cover?.[h],pp=WX.precipitation_probability?.[h],wc=WX.weather_code?.[h];if(cc==null)return null;return {cc,pp:pp??0,wc,bad:cc>=80||(pp??0)>=50||wc>=51,soso:cc>=50}}
+function wxShow(i){
+  const w=wxAt(i);
+  if(!w){$('#wx').hidden=true;$('#wxwarn').hidden=true;return}
+  $('#wx').hidden=false;
+  $('#wx').innerHTML='<span>Tiempo a esta hora: <b>'+esc(WXD(w.wc)||'—')+'</b></span><span>Nubes <b>'+Math.round(w.cc)+'%</b></span><span>Lluvia <b>'+Math.round(w.pp)+'%</b></span>';
+  let msg='';
+  const sunny=[];for(let k=day[0];k<=day[1];k++){const x=wxAt(k);if(SUN[k]&&SUN[k].alt>0&&x&&!x.bad&&!x.soso)sunny.push(k)}
+  if(w.bad&&SUN[i]&&SUN[i].alt>0)msg='<b>Ojo, a esta hora hace mal tiempo:</b> '+(w.wc>=51?'se prevé '+WXD(w.wc).toLowerCase():'cielo cubierto')+', así que el sol apenas llegará a las terrazas aunque el mapa las marque al sol.';
+  else if(w.soso&&SUN[i]&&SUN[i].alt>0)msg='<b>Bastantes nubes a esta hora:</b> el sol saldrá a ratos.';
+  if(!sunny.length&&WX)msg=(msg?msg+'<br>':'')+'<b>Hoy no se espera sol en esta zona.</b> Prueba otro día con el selector de fecha.';
+  else if(msg&&sunny.length){msg+='<br>Mejores horas para el sol hoy: <b>'+fmt(SLOT0+sunny[0]*STEP)+'–'+fmt(SLOT0+(sunny[sunny.length-1]+1)*STEP)+'</b>.'}
+  $('#wxwarn').innerHTML=msg;$('#wxwarn').hidden=!msg;
+}
 function setTime(){
   const i=cur(),s=SUN[i];
   $('#hh').textContent=fmt(SLOT0+i*STEP);
@@ -452,7 +485,7 @@ function setTime(){
     $('#sunarrow').setAttribute('transform','rotate('+deg.toFixed(1)+')');
     $('#sunarrow').style.opacity=s.alt>0?1:.25;
   }
-  city.draw();render();
+  wxShow(cur());city.draw();render();
 }
 
 function popup(v){
@@ -460,7 +493,7 @@ function popup(v){
   const g=t.gmaps||('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent((t.name||'')+' '+v.la+','+v.lo));
   return '<b>'+esc(v.name)+'</b><br><span style="color:#777">'+esc([t.amenity,t.cuisine].filter(Boolean).join(' · '))+'</span><br>'+
     (v.terr?'':'<i>'+(t.user?'Sin terraza':t.google?(t.noTerr?'Según Google no tiene terraza':'Google no indica si tiene terraza'):'OSM no indica si tiene terraza')+'</i><br>')+
-    'A las '+fmt(SLOT0+i*STEP)+': <b>'+LABEL[st]+'</b><br>Sol: '+esc(rtext(v))+'<br>'+
+    'A las '+fmt(SLOT0+i*STEP)+': <b>'+LABEL[st]+((wxAt(i)||{}).bad&&st!=='shade'?' (pero nublado)':'')+'</b><br>Sol: '+esc(rtext(v))+'<br>'+
     '<a href="'+g+'" target="_blank" rel="noopener">Google Maps</a>'+(t.user?' · <i>añadido a mano</i> · <a href="#" data-del="'+esc(t.user)+'">Borrar</a>':t.google?' · <i>datos de Google</i>':' · <a href="https://www.openstreetmap.org/'+esc(v.id)+'" target="_blank" rel="noopener">OSM</a>');
 }
 function render(){
@@ -474,13 +507,13 @@ function render(){
   }
   if(only)list=list.filter(v=>v.sc[i]>0);
   if(me&&$('#near').checked)list.sort((a,b)=>map.distance(me,[a.la,a.lo])-map.distance(me,[b.la,b.lo]));else list.sort((a,b)=>(b.sc[i]-a.sc[i])||(b.terr-a.terr)||(sunMin(b)-sunMin(a)));
-  const span=day[1]-day[0]+1,pos=(i-day[0]+.5)/span*100;
+  const span=day[1]-day[0]+1,pos=(i-day[0]+.5)/span*100,wb=(wxAt(i)||{}).bad;
   $('#list').innerHTML=list.length?list.slice(0,300).map((v,k)=>{
     const st=stOf(v.sc[i]);
     const cells=v.sc.slice(day[0],day[1]+1).map((x,j)=>'<i style="background:'+(SUN[day[0]+j].alt<=0?'var(--night)':COL[stOf(x)])+'"></i>').join('');
     const N=String(Math.min(list.length,300)).padStart(2,'0');
     return '<div class="it" data-k="'+V.indexOf(v)+'" tabindex="0"><div class="ih"><div><div class="num"><b>'+String(k+1).padStart(2,'0')+'</b> / '+N+'</div><h3>'+esc(v.name)+'</h3></div>'+
-      '<span class="chip"><span class="dot" style="background:'+(v.terr?COL[st]:'#c9c4be')+'"></span>'+LABEL[st]+'</span></div>'+
+      '<span class="chip'+(wb&&st!=='shade'?' cloud':'')+'"><span class="dot" style="background:'+(v.terr?COL[st]:'#c9c4be')+'"></span>'+LABEL[st]+(wb&&st!=='shade'?' · nublado':'')+'</span></div>'+
       '<div class="tl">'+cells+'<em style="left:'+pos.toFixed(1)+'%"></em></div>'+
       '<div class="rg">'+distTxt(v)+(v.terr?'':'Sin dato de terraza · ')+'Sol <code>'+esc(rtext(v))+'</code> · '+Math.round(sunMin(v)/60*10)/10+' h</div></div>';
   }).join(''):'<div class="empty">'+(V.length?'Ningún local cumple el filtro a esta hora.':'No hay restaurantes con terraza registrados en esta zona. Prueba a marcar «Incluir locales sin dato de terraza».')+'</div>';
