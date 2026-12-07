@@ -158,7 +158,7 @@ main{width:min(1240px,100%);margin:0 auto;padding:0 max(4vw,16px) 40px;display:g
   <div id="wxwarn" hidden></div>
   <input id="slider" type="range" min="0" max="67" value="24" aria-label="Hora del día">
   </div>
-  <div class="legend"><span><span class="dot" style="background:var(--red)"></span>1 h de sol o más</span><span><span class="dot" style="background:var(--org)"></span>Menos de 1 h de sol</span><span><span class="dot" style="background:var(--lav)"></span>Sin sol</span><span><span class="dot" style="background:#ddd6d3"></span>Sin dato de terraza</span></div>
+  <div class="legend"><span><span class="dot" style="background:var(--red)"></span>1 h de sol o más</span><span><span class="dot" style="background:var(--org)"></span>Menos de 1 h de sol</span><span><span class="dot" style="background:var(--lav)"></span>Sin sol</span></div>
 </div></div>
 <aside>
 <style>
@@ -191,7 +191,6 @@ aside{display:grid;gap:14px}
   <div class="opts">
     <label><input type="checkbox" id="onlysun"> Solo con sol a esta hora</label>
     <label id="nearlbl" hidden><input type="checkbox" id="near"> Más cercanos primero</label>
-    <label><input type="checkbox" id="all"> Incluir locales sin dato de terraza</label>
     <label><input type="checkbox" id="sh" checked> Dibujar sombras</label>
     <label>Altura por defecto <input type="number" id="defh" value="10" min="3" max="40" step="1"> m</label>
   </div>
@@ -376,7 +375,7 @@ function build(blds,vens,c){
   B.forEach((b,i)=>{let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const q of b.p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])}b.bb=[x0,y0,x1,y1];Hmax=Math.max(Hmax,b.h);
     for(let I=Math.floor(x0/CELL);I<=Math.floor(x1/CELL);I++)for(let J=Math.floor(y0/CELL);J<=Math.floor(y1/CELL);J++){const k=key(I,J);(grid.get(k)||grid.set(k,[]).get(k)).push(i);if(!(cellMax.get(k)>=b.h))cellMax.set(k,b.h)}});
   seen=new Int32Array(B.length);
-  $('#summary').textContent=B.length.toLocaleString('es')+' edificios ('+Math.round(100*known/Math.max(1,B.length))+'% con altura o plantas en OSM) · '+V.filter(v=>v.terr).length+' locales con terraza'+(V.some(v=>!v.terr)?' · '+V.filter(v=>!v.terr).length+' sin dato':'')+(CITY?' · plano de '+CITY.name+' del '+SEV.date.split('-').reverse().join('/'):'');
+  $('#summary').textContent=B.length.toLocaleString('es')+' edificios ('+Math.round(100*known/Math.max(1,B.length))+'% con altura o plantas en OSM) · '+V.filter(v=>v.terr).length+' locales con terraza confirmada'+(CITY?' · plano de '+CITY.name+' del '+SEV.date.split('-').reverse().join('/'):'');
   computeAll();
 }
 
@@ -474,7 +473,7 @@ function computeAll(){
   scoresReady=true;ensureScores();setTime();loadWx();
 }
 function ensureScores(){
-  const all=$('#all').checked;
+  const all=false;
   for(const v of V){if(v.sc||!(all||v.terr))continue;
     if(!v.pts)placeTerrace(v);
     v.sc=SUN.map(s=>v.pts.length?v.pts.filter(q=>lit(q[0],q[1],s)).length/v.pts.length:0)}
@@ -540,7 +539,7 @@ function popup(v){
 }
 function render(){
   if(!scoresReady)return;
-  const i=cur(),all=$('#all').checked,only=$('#onlysun').checked;
+  const i=cur(),all=false,only=$('#onlysun').checked;
   let list=V.filter(v=>(all||v.terr)&&v.sc);
   const keep=new Set();
   for(const v of list){
@@ -561,7 +560,7 @@ function render(){
       '<span class="chip'+(wb&&st!=='shade'?' cloud':'')+'"><span class="dot" style="background:'+(v.terr?COL[st]:'#ddd6d3')+'"></span>'+chipTxt(v,i)+(wb&&st!=='shade'?' · nublado':'')+'</span></div>'+
       '<div class="tl">'+cells+'<em style="left:'+pos.toFixed(1)+'%"></em></div>'+
       '<div class="rg">'+distTxt(v)+(v.terr?'':'Sin dato de terraza · ')+'Sol <code>'+esc(rtext(v))+'</code> · '+Math.round(sunMin(v)/60*10)/10+' h</div></div>';
-  }).join(''):'<div class="empty">'+(V.length?'Ningún local cumple el filtro a esta hora.':'No hay restaurantes con terraza registrados en esta zona. Prueba a marcar «Incluir locales sin dato de terraza».')+'</div>';
+  }).join(''):'<div class="empty">'+(V.length?'Ningún local cumple el filtro a esta hora.':'No hay locales con terraza confirmada en esta zona. Si conoces alguno, añádelo con «+ Añadir local».')+'</div>';
 }
 
 /* ---------- eventos ---------- */
@@ -571,7 +570,6 @@ let raf=0;$('#slider').addEventListener('input',()=>{cancelAnimationFrame(raf);r
 $('#date').addEventListener('change',computeAll);
 $('#defh').addEventListener('change',()=>{if(!B.length)return;B.forEach(b=>{if(!b.k)b.h=heightOf(b.t)[0]});Hmax=Math.max(...B.map(b=>b.h));cellMax=new Map();for(const [k,arr] of grid)cellMax.set(k,Math.max(...arr.map(i=>B[i].h)));V.forEach(v=>{v.pts=null});computeAll()});
 ['#onlysun','#near'].forEach(s=>$(s).addEventListener('change',render));
-$('#all').addEventListener('change',()=>{if(!scoresReady)return;if($('#all').checked)status('Calculando sol del resto de locales…');setTimeout(()=>{ensureScores();render();status('')},20)});
 $('#sh').addEventListener('change',()=>city.draw());
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function goNow(){if($('#date').value!==today()){$('#date').value=today();computeAll()}const d=new Date(),m=d.getHours()*60+d.getMinutes();$('#slider').value=Math.max(day[0],Math.min(day[1],Math.round((m-SLOT0)/STEP)));setTime()}
