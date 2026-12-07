@@ -18,6 +18,16 @@ $key = $cfg['key'] ?? '';
 $cap = (int)($cfg['cap'] ?? 900);
 if ($key === '') out(['error' => 'Clave vacía', 'places' => []]);
 
+if (isset($_GET['stats'])) {   // resumen de consumo, sin consultar a Google
+    $b = is_file($budgetFile) ? json_decode((string)file_get_contents($budgetFile), true) : null;
+    $mes = date('Y-m');
+    $used = (is_array($b) && ($b['month'] ?? '') === $mes) ? (int)$b['calls'] : 0;
+    $n2 = count(glob($cacheDir . '/c2_*.json') ?: []); $n1 = count(glob($cacheDir . '/c_*.json') ?: []);
+    $last = 0; foreach (glob($cacheDir . '/c2_*.json') ?: [] as $f) $last = max($last, filemtime($f));
+    out(['mes' => $mes, 'consultas_usadas' => $used, 'tope_mensual' => $cap, 'quedan' => max(0, $cap - $used),
+         'zonas_guardadas_con_nota' => $n2, 'zonas_guardadas_antiguas_sin_nota' => $n1,
+         'ultima_consulta_nueva' => $last ? date('Y-m-d H:i', $last) : null]);
+}
 $s = (float)($_GET['s'] ?? 0); $w = (float)($_GET['w'] ?? 0);
 $n = (float)($_GET['n'] ?? 0); $e = (float)($_GET['e'] ?? 0);
 if (!($n > $s && $e > $w) || $n - $s > 0.025 || $e - $w > 0.03) out(['error' => 'Zona no válida o demasiado grande', 'places' => []], 400);
