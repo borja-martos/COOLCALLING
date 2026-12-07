@@ -61,6 +61,25 @@ main{width:min(1240px,100%);margin:0 auto;padding:0 max(4vw,16px) 40px;display:g
 #wxwarn{margin-top:8px;background:rgba(255,236,170,.9);border-radius:14px;padding:8px 12px;font-size:13.5px;line-height:1.35;color:#4d3a00}
 #wxwarn b{font-weight:600}
 .chip.cloud{background:#eef0f2;color:#4b5563}
+#tbtoggle{display:none;width:40px;padding:0!important}
+#tbtoggle svg{transition:transform .2s;vertical-align:middle}
+@media(max-width:600px){
+  #timebar .clock{gap:8px}
+  #timebar #compass{width:32px;height:32px}
+  #timebar #hh{font-size:30px}
+  #timebar button{min-height:38px;height:38px}
+  #timebar #now{padding:0 12px;font-size:14px}
+  #timebar #play,#tbtoggle{width:38px}
+}
+@media(max-width:900px){
+  #tbtoggle{display:inline-block}
+  #timebar.min{padding:8px 12px 4px}
+  #timebar.min #compass,#timebar.min #suninfo,#timebar.min #now,#timebar.min #play,#timebar.min #wx,#timebar.min #wxwarn{display:none!important}
+  #timebar.min #hh{font-size:22px;letter-spacing:-.03em}
+  #timebar.min #tbtoggle{min-height:34px;height:34px;width:34px}
+  #timebar.min #tbtoggle svg{transform:rotate(180deg)}
+  #timebar.min input[type=range]{margin:0}
+}
 #timebar input[type=range]{width:100%;accent-color:var(--sun);height:30px;margin:4px 0 0}
 #addform{z-index:600}
 #status{position:absolute;z-index:500;left:68px;top:12px;max-width:min(420px,calc(100% - 210px));background:#fff;border-radius:18px;padding:9px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.12)}
@@ -118,7 +137,7 @@ main{width:min(1240px,100%);margin:0 auto;padding:0 max(4vw,16px) 40px;display:g
     <div class="clock">
     <svg id="compass" viewBox="-25 -25 50 50" aria-hidden="true"><circle r="22" fill="none" stroke="currentColor" stroke-opacity=".25"/><text y="-13" text-anchor="middle" font-size="8" fill="currentColor" opacity=".6">N</text><g id="sunarrow"><line x1="0" y1="0" x2="0" y2="-15" stroke="#f7b500" stroke-width="3" stroke-linecap="round"/><circle cy="-17" r="4.5" fill="#f7b500"/></g></svg>
     <div class="tinfo"><b id="hh">--:--</b><small id="suninfo">Analiza una zona para empezar</small></div>
-    <button id="now" type="button">Ahora</button><button id="play" type="button" aria-label="Reproducir el día">▶</button>
+    <button id="now" type="button">Ahora</button><button id="play" type="button" aria-label="Reproducir el día">▶</button><button id="tbtoggle" type="button" aria-label="Minimizar" aria-expanded="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
   </div>
   <div id="wx" hidden></div>
   <div id="wxwarn" hidden></div>
@@ -531,6 +550,9 @@ $('#sh').addEventListener('change',()=>city.draw());
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function goNow(){if($('#date').value!==today()){$('#date').value=today();computeAll()}const d=new Date(),m=d.getHours()*60+d.getMinutes();$('#slider').value=Math.max(day[0],Math.min(day[1],Math.round((m-SLOT0)/STEP)));setTime()}
 $('#now').addEventListener('click',goNow);
+function setMin(on){$('#timebar').classList.toggle('min',on);$('#tbtoggle').setAttribute('aria-expanded',String(!on));$('#tbtoggle').setAttribute('aria-label',on?'Mostrar detalles de la hora':'Minimizar');try{localStorage.setItem('tbmin',on?'1':'0')}catch(x){}}
+$('#tbtoggle').addEventListener('click',()=>setMin(!$('#timebar').classList.contains('min')));
+try{if(localStorage.getItem('tbmin')==='1'&&matchMedia('(max-width:900px)').matches)setMin(true)}catch(x){}
 let timer=0;$('#play').addEventListener('click',()=>{if(timer){clearInterval(timer);timer=0;$('#play').textContent='▶';return}$('#play').textContent='❚❚';timer=setInterval(()=>{const s=$('#slider');s.value=+s.value>=+s.max?s.min:+s.value+1;setTime()},450)});
 $('#analyze').addEventListener('click',()=>{lastArea=null;analyze()});
 $('#loc').addEventListener('click',locate);
