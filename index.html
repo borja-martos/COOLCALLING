@@ -169,6 +169,8 @@ aside{display:grid;gap:14px}
 .opts label{display:flex;gap:7px;align-items:center}
 .opts input[type=number]{width:76px;min-height:34px;padding:4px 12px}
 #summary{font-size:13px;color:var(--mut)}
+.mleg{display:none;gap:6px 14px;flex-wrap:wrap;font-size:13.5px}
+@media(max-width:900px){.mleg{display:flex}}
 #list{display:grid;gap:10px;padding-bottom:10px}
 .it{background:var(--dots),var(--card);border-radius:28px;padding:16px 18px;cursor:pointer;display:grid;gap:8px;transition:transform .15s}
 .it:hover{transform:translateY(-2px)}
@@ -193,10 +195,11 @@ aside{display:grid;gap:14px}
     <label><input type="checkbox" id="sh" checked> Dibujar sombras</label>
     <label>Altura por defecto <input type="number" id="defh" value="10" min="3" max="40" step="1"> m</label>
   </div>
+  <div class="mleg"><span><span class="dot" style="background:var(--red)"></span>1 h de sol o más</span><span><span class="dot" style="background:var(--org)"></span>Menos de 1 h</span><span><span class="dot" style="background:var(--lav)"></span>Sin sol</span></div>
   <div id="summary"></div>
 </div>
 <div id="list"><div class="empty">Mueve el mapa a la zona que quieras (máx. unos 2 km) y pulsa «Analizar esta zona».</div></div>
-<p class="note">Datos: edificios, alturas y terrazas de OpenStreetMap. Sevilla, Madrid, Barcelona, Valencia, Málaga, Cádiz, Granada, Córdoba, Alicante, Bilbao, San Sebastián, Zaragoza y Palma van precargadas (extracto de Geofabrik); el resto se consulta al momento vía Overpass. Si falta un local, añádelo con «+ Añadir local»: se guarda en el servidor y lo ve todo el que use la herramienta; búsqueda con Nominatim. Cuando un edificio no tiene altura en OSM se estima por plantas (3,2 m/planta) o con la altura por defecto. No se tienen en cuenta árboles, toldos, sombrillas ni nubes. Horas en la zona horaria de tu dispositivo. La terraza se sitúa en la acera frente a la fachada más cercana al local.</p>
+<p class="note">Datos: edificios, alturas y locales de © OpenStreetMap; locales y dato de terraza también de Google Maps; previsión del tiempo de Open-Meteo. Planos precargados: Valencia, Madrid, Aranjuez, Barcelona, Sevilla, Málaga, Cádiz, Granada, Córdoba, Alicante, Bilbao, San Sebastián, Zaragoza y Palma; en el resto se consultan al momento a OpenStreetMap. Cuando un edificio no tiene altura se estima por plantas (3,2 m por planta) o con la altura por defecto. No se tienen en cuenta árboles, toldos ni sombrillas. La terraza se sitúa en la acera frente a la fachada más cercana al local. Horas en la zona horaria de tu dispositivo. Si falta un local, añádelo con «+ Añadir local».</p>
 </aside>
 </main>
 
@@ -207,7 +210,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rad=Math.PI/180, SLOT0=6*60, STEP=15, NS=68; // 06:00 → 22:45
 const fmt=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
-const PRESETS=[['Valencia',39.4699,-0.3763],['Ruzafa',39.4627,-0.3745],['El Carmen',39.4778,-0.3805],['Cabanyal',39.4672,-0.3290],['Sevilla',37.3925,-5.9905],['Madrid',40.4122,-3.7065],['Málaga',36.7213,-4.4214],['Barcelona',41.3848,2.1810],['Cádiz',36.5320,-6.2965],['Granada',37.1760,-3.5980],['Córdoba',37.8800,-4.7790],['Alicante',38.3450,-0.4820],['Bilbao',43.2590,-2.9250],['San Sebastián',43.3200,-1.9850],['Zaragoza',41.6530,-0.8790],['Palma',39.5700,2.6500]];
+const PRESETS=[['Valencia',39.4699,-0.3763],['Ruzafa',39.4627,-0.3745],['El Carmen',39.4778,-0.3805],['Cabanyal',39.4672,-0.3290],['Sevilla',37.3925,-5.9905],['Madrid',40.4122,-3.7065],['Aranjuez',40.0331,-3.6030],['Málaga',36.7213,-4.4214],['Barcelona',41.3848,2.1810],['Cádiz',36.5320,-6.2965],['Granada',37.1760,-3.5980],['Córdoba',37.8800,-4.7790],['Alicante',38.3450,-0.4820],['Bilbao',43.2590,-2.9250],['San Sebastián',43.3200,-1.9850],['Zaragoza',41.6530,-0.8790],['Palma',39.5700,2.6500]];
 
 /* ---------- posición solar (algoritmo de SunCalc) ---------- */
 function sunPos(date,lat,lng){
@@ -234,7 +237,7 @@ const toXY=(la,lo)=>[(lo-lon0)*kx,(la-lat0)*ky];
 const map=L.map('map',{preferCanvas:true}).setView([39.4699,-0.3763],17);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',maxZoom:19,className:'tiles'}).addTo(map);
 map.createPane('city').style.zIndex=390;
-const venueLayer=L.layerGroup().addTo(map);
+const venueLayer=L.layerGroup().addTo(map),MK=new Map();
 new ResizeObserver(()=>{$('#analyze').style.bottom=($('#timebar').offsetHeight+24)+'px'}).observe($('#timebar'));
 for(const el of ['#timebar','#addform','#analyze','#addbtn'])L.DomEvent.disableClickPropagation(document.querySelector(el)),L.DomEvent.disableScrollPropagation(document.querySelector(el));
 
@@ -366,7 +369,7 @@ async function analyze(){
 }
 function build(blds,vens,c){
   lat0=c.lat;lon0=c.lng;kx=111320*Math.cos(lat0*rad);
-  B=[];V=[];grid=new Map();cellMax=new Map();let known=0;
+  B=[];V=[];grid=new Map();cellMax=new Map();let known=0;venueLayer.clearLayers();MK.clear();
   for(const b of blds){const [hh,k]=heightOf(b.t);for(const r of b.rings){B.push({p:r.map(q=>toXY(q[0],q[1])),h:hh,k,t:b.t});known+=k}}
   for(const v of vens){const os=v.t.outdoor_seating;V.push({id:v.id,name:v.name||'(sin nombre)',t:v.t,la:v.la,lo:v.lo,terr:!!os&&os!=='no',xy:toXY(v.la,v.lo)})}
   Hmax=0;
@@ -538,12 +541,15 @@ function popup(v){
 function render(){
   if(!scoresReady)return;
   const i=cur(),all=$('#all').checked,only=$('#onlysun').checked;
-  venueLayer.clearLayers();
   let list=V.filter(v=>(all||v.terr)&&v.sc);
+  const keep=new Set();
   for(const v of list){
-    const st=stAt(v,i);
-    L.circleMarker([v.la,v.lo],{radius:v.terr?7:5,color:'#fff',weight:2,fillColor:v.terr?COL[st]:'#ddd6d3',fillOpacity:v.terr?1:.9}).bindPopup(()=>popup(v)).addTo(venueLayer);
+    const st=stAt(v,i),sty={radius:v.terr?7:5,color:'#fff',weight:2,fillColor:v.terr?COL[st]:'#ddd6d3',fillOpacity:v.terr?1:.9};
+    keep.add(v.id);let mk=MK.get(v.id);
+    if(mk){mk.setStyle(sty);mk.setRadius(sty.radius);if(mk.isPopupOpen())mk.setPopupContent(popup(v))}
+    else{mk=L.circleMarker([v.la,v.lo],sty).bindPopup(()=>popup(v)).addTo(venueLayer);MK.set(v.id,mk)}
   }
+  for(const [id,mk] of MK)if(!keep.has(id)){venueLayer.removeLayer(mk);MK.delete(id)}
   if(only)list=list.filter(v=>v.sc[i]>=0.5);
   if(me&&$('#near').checked)list.sort((a,b)=>map.distance(me,[a.la,a.lo])-map.distance(me,[b.la,b.lo]));else list.sort((a,b)=>(remMin(b,i)-remMin(a,i))||(b.terr-a.terr)||(sunMin(b)-sunMin(a)));
   const span=day[1]-day[0]+1,pos=(i-day[0]+.5)/span*100,wb=(wxAt(i)||{}).bad;
