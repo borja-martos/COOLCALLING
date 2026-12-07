@@ -27,7 +27,7 @@ const CLAT = 0.0027;   // ~300 m
 const CLON = 0.0035;   // ~300 m en la latitud de España
 const TTL = 30 * 86400;
 const TYPES = ['restaurant', 'bar', 'cafe', 'coffee_shop', 'pub', 'wine_bar', 'ice_cream_shop'];
-const MASK = 'places.id,places.displayName,places.location,places.outdoorSeating,places.primaryType,places.googleMapsUri';
+const MASK = 'places.id,places.displayName,places.location,places.outdoorSeating,places.primaryType,places.googleMapsUri,places.rating,places.userRatingCount';
 
 // Presupuesto mensual
 $month = date('Y-m');
@@ -57,7 +57,8 @@ function request_many($circles, $key) {
 function simplify($p) {
     return ['id' => $p['id'] ?? '', 'name' => $p['displayName']['text'] ?? '', 'lat' => round($p['location']['latitude'] ?? 0, 6),
         'lon' => round($p['location']['longitude'] ?? 0, 6), 'terr' => array_key_exists('outdoorSeating', $p) ? (bool)$p['outdoorSeating'] : null,
-        'type' => $p['primaryType'] ?? '', 'uri' => $p['googleMapsUri'] ?? ''];
+        'type' => $p['primaryType'] ?? '', 'uri' => $p['googleMapsUri'] ?? '',
+        'rating' => isset($p['rating']) ? (float)$p['rating'] : null, 'nr' => (int)($p['userRatingCount'] ?? 0)];
 }
 
 $cells = [];
@@ -66,7 +67,7 @@ for ($i = (int)floor($s / CLAT); $i <= (int)floor($n / CLAT); $i++)
 
 $places = []; $todo = []; $errors = [];
 foreach ($cells as [$i, $j]) {
-    $f = "$cacheDir/c_{$i}_{$j}.json";
+    $f = "$cacheDir/c2_{$i}_{$j}.json";
     if (is_file($f) && time() - filemtime($f) < TTL) {
         foreach ((array)json_decode((string)file_get_contents($f), true) as $p) $places[$p['id']] = $p;
     } else $todo[] = [$i, $j];
@@ -101,7 +102,7 @@ if ($todo) {
         foreach ($byCell[$k] ?? [] as $p) {
             if ($p['lat'] >= $i * CLAT && $p['lat'] < ($i + 1) * CLAT && $p['lon'] >= $j * CLON && $p['lon'] < ($j + 1) * CLON) $keep[$p['id']] = $p;
         }
-        file_put_contents("$cacheDir/c_{$i}_{$j}.json", json_encode(array_values($keep), JSON_UNESCAPED_UNICODE));
+        file_put_contents("$cacheDir/c2_{$i}_{$j}.json", json_encode(array_values($keep), JSON_UNESCAPED_UNICODE));
         foreach ($keep as $id => $p) $places[$id] = $p;
     }
     file_put_contents($budgetFile, json_encode($budget));
