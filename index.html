@@ -311,13 +311,14 @@ async function analyze(){
     let bd=map.getBounds();const c=bd.getCenter(),city=cityAt(c.lat,c.lng);let tile=false;
     if(city){try{await useCity(city);tile=true}catch(x){}}
     if(tile){const pb=bd.pad(0.25),[pw,ph]=sizeOf(pb);if(pw<=2600&&ph<=2600&&covered(pb))bd=pb;tile=covered(bd)}
-    const [w,h]=sizeOf(bd);
-    if(w>2600||h>2600){status('Zona demasiado grande ('+(w/1000).toFixed(1)+' × '+(h/1000).toFixed(1)+' km). Acerca el zoom hasta 2 km o menos.');return}
+    let [w,h]=sizeOf(bd);
+    if(w>2600||h>2600){const k=111320*Math.cos(c.lat*rad),dl=Math.min(h,2400)/2/ky,dn=Math.min(w,2400)/2/k;bd=L.latLngBounds([c.lat-dl,c.lng-dn],[c.lat+dl,c.lng+dn]);[w,h]=sizeOf(bd);if(tile)tile=covered(bd)}
+    if(w>6000||h>6000){status('Acerca un poco el zoom para analizar la zona.');return}
     if(!tile)CITY=null;
     const [blds,vens]=tile?await loadTiles(bd):await fromOverpass(bd);
     status('Calculando sol y sombras…');await new Promise(r=>setTimeout(r,20));
     for(const u of USER)if(bd.contains([u.lat,u.lon]))vens.push({id:'user/'+u.id,name:u.name,la:u.lat,lo:u.lon,t:{name:u.name,amenity:u.type,outdoor_seating:u.terr?'yes':'',user:u.id}});
-    build(blds,vens,c);lastArea=bd;status('');googleMore(map.getBounds());
+    build(blds,vens,c);lastArea=bd;status('');googleMore(bd.contains(map.getBounds())?map.getBounds():bd);
   }catch(x){status(x.message)}
   finally{busy=false;$('#analyze').disabled=false;$('#analyze').textContent='Analizar esta zona';if(again){again=false;scheduleAnalyze(true)}}
 }
