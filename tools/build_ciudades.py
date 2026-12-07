@@ -14,6 +14,7 @@ CIUDADES = [
     ("granada", "Granada", "andalucia", 37.140, -3.640, 37.210, -3.560),
     ("cordoba", "Córdoba", "andalucia", 37.850, -4.820, 37.915, -4.730),
     ("madrid", "Madrid", "madrid", 40.330, -3.800, 40.520, -3.580),
+    ("aranjuez", "Aranjuez", "madrid", 40.010, -3.640, 40.055, -3.570),
     ("barcelona", "Barcelona", "cataluna", 41.320, 2.070, 41.470, 2.230),
     ("valencia", "Valencia", "valencia", 39.420, -0.420, 39.510, -0.310),
     ("alicante", "Alicante", "valencia", 38.320, -0.530, 38.380, -0.450),
