@@ -14,26 +14,26 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Hanken+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* TERRAZASCONSOL — estilo inspirado en kivoagentic.ai: blanco, titular fino en dos tonos, naranja en degradado, píldoras, tarjetas redondas con trama de puntos */
-:root{color-scheme:light;--bg:#faf5f2;--ink:#1d1d1b;--aub:#340716;--mut:#8a7f7b;--line:#eadfd9;--card:#fff;--red:#ca5034;--org:#d88240;--lav:#b8c1de;--blue:#c8daff;--o1:#d9613f;--o2:#b9432a;--sun:#ca5034;--part:#d88240;--shade:#b8c1de;--night:#e4dfe6;--dots:linear-gradient(transparent,transparent)}
+:root{color-scheme:light;--bg:#faf5f2;--ink:#1d1d1b;--aub:#340716;--mut:#8a7f7b;--line:#eadfd9;--card:#fff;--red:#ca5034;--org:#d88240;--lav:#b8c1de;--blue:#c8daff;--o1:#eba468;--o2:#d6782f;--sun:#d88240;--part:#d88240;--shade:#b8c1de;--night:#e4dfe6;--dots:linear-gradient(transparent,transparent)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{font:16px/1.5 'Hanken Grotesk',system-ui,sans-serif;background:var(--bg);color:var(--ink);overflow-x:clip;-webkit-font-smoothing:antialiased}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:#fff;border-radius:999px;padding:10px 18px;min-height:44px;box-shadow:0 2px 10px rgba(0,0,0,.07),0 0 0 1px rgba(0,0,0,.05);font-weight:500}
-button.pri{background:linear-gradient(180deg,var(--o1),var(--o2));color:#fff;box-shadow:0 10px 24px rgba(202,80,52,.32),inset 0 -3px 0 rgba(0,0,0,.12);font-weight:600}
+button.pri{background:linear-gradient(180deg,var(--o1),var(--o2));color:#fff;box-shadow:0 10px 24px rgba(216,130,64,.35),inset 0 -3px 0 rgba(0,0,0,.08);font-weight:600}
 button:disabled{opacity:.7}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--o1);outline-offset:2px}
 input[type=text],input[type=date],input[type=number],select{border:0;background:#fff;border-radius:999px;padding:10px 18px;min-height:44px;font-size:16px;box-shadow:inset 0 0 0 1px var(--line)}
 input[type=checkbox]{accent-color:var(--sun);width:18px;height:18px}
-code{font:600 13.5px/1.4 'Hanken Grotesk',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--red)}
+code{font:600 13.5px/1.4 'Hanken Grotesk',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#b9621f}
 .nav{position:sticky;top:10px;z-index:1000;margin:10px auto 0;width:min(620px,calc(100% - 24px));display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 7px 7px 20px;background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:999px;box-shadow:0 10px 34px rgba(0,0,0,.09),0 0 0 1px rgba(0,0,0,.04)}
 .wm{display:flex;align-items:center;color:var(--ink)}
 .logo{height:17px;width:auto;display:block}
 .sunmark{fill:var(--sunc,#ca5034);transition:fill .6s;transform-box:fill-box;transform-origin:center;animation:spin 40s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .hero{width:min(1240px,100%);margin:0 auto;padding:clamp(28px,5vw,56px) max(4vw,16px) 18px}
-.hero h1{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:clamp(42px,7vw,76px);line-height:.98;letter-spacing:-.02em;color:var(--aub);margin:0 0 16px;text-wrap:balance}
-.hero h1 span{color:var(--red)}
+.hero h1{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:clamp(42px,7vw,76px);line-height:.98;letter-spacing:-.02em;color:#2b201c;margin:0 0 16px;text-wrap:balance}
+.hero h1 span{color:var(--org)}
 .hero p{margin:0 0 22px;font-size:clamp(17px,2.2vw,20px);max-width:640px;color:#4a3a3c}
 #search{display:flex;gap:8px;max-width:560px;margin-bottom:14px}
 #search input{flex:1}
@@ -43,7 +43,7 @@ code{font:600 13.5px/1.4 'Hanken Grotesk',system-ui,sans-serif;font-variant-nume
 .chips button:hover,.chips button.on{background:#fff;color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.08)}
 .chips button::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:var(--red);vertical-align:0}
 main{width:min(1240px,100%);margin:0 auto;padding:0 max(4vw,16px) 40px;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:18px;align-items:start}
-.mapcard{position:sticky;top:84px;border-radius:34px;padding:10px;background:linear-gradient(180deg,#3a0a18 0%,#7d2125 22%,var(--red) 48%,var(--org) 70%,var(--blue) 100%)}
+.mapcard{position:sticky;top:84px;border-radius:34px;padding:10px;background:linear-gradient(180deg,#efb27c 0%,var(--org) 38%,#e39a62 62%,#ecc0a0 82%,var(--blue) 100%)}
 #mapwrap{position:relative;height:calc(100vh - 120px);min-height:420px;border-radius:26px;overflow:hidden;background:#eceae6}
 #map{position:absolute;inset:0;background:#eceae6}
 .tiles{filter:grayscale(1) brightness(1.08) contrast(.85)}
@@ -97,7 +97,7 @@ main{width:min(1240px,100%);margin:0 auto;padding:0 max(4vw,16px) 40px;display:g
 .leaflet-touch .leaflet-bar,.leaflet-bar{border:0!important;background:transparent;box-shadow:none!important;margin:12px 0 0 12px!important}
 .leaflet-bar a,.leaflet-touch .leaflet-bar a{width:44px!important;height:44px!important;line-height:42px!important;border:0!important;border-radius:50%!important;background:#fff!important;color:var(--ink)!important;font:300 26px/42px 'Hanken Grotesk',system-ui,sans-serif!important;margin-bottom:8px;box-shadow:0 4px 14px rgba(0,0,0,.14)}
 .leaflet-bar a:hover{background:linear-gradient(180deg,var(--o1),var(--o2))!important}
-.leaflet-bar a.leaflet-disabled{opacity:.45}.leaflet-popup-content{font:14px/1.5 'Hanken Grotesk',system-ui,sans-serif}.leaflet-container a{color:var(--red)}
+.leaflet-bar a.leaflet-disabled{opacity:.45}.leaflet-popup-content{font:14px/1.5 'Hanken Grotesk',system-ui,sans-serif}.leaflet-container a{color:#b9621f}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.mapcard{position:relative;top:0;border-radius:30px;padding:8px}#mapwrap{height:62vh;border-radius:24px}.legend{display:none}}
 @media(max-width:600px){.nav{padding-left:16px}.logo{height:13px}#loc span{display:none}#loc{padding:10px 14px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -150,7 +150,7 @@ main{width:min(1240px,100%);margin:0 auto;padding:0 max(4vw,16px) 40px;display:g
   </form>
   <div id="timebar">
     <div class="clock">
-    <svg id="compass" viewBox="-25 -25 50 50" aria-hidden="true"><circle r="22" fill="none" stroke="currentColor" stroke-opacity=".25"/><text y="-13" text-anchor="middle" font-size="8" fill="currentColor" opacity=".6">N</text><g id="sunarrow"><line x1="0" y1="0" x2="0" y2="-15" stroke="#ca5034" stroke-width="3" stroke-linecap="round"/><circle cy="-17" r="4.5" fill="#ca5034"/></g></svg>
+    <svg id="compass" viewBox="-25 -25 50 50" aria-hidden="true"><circle r="22" fill="none" stroke="currentColor" stroke-opacity=".25"/><text y="-13" text-anchor="middle" font-size="8" fill="currentColor" opacity=".6">N</text><g id="sunarrow"><line x1="0" y1="0" x2="0" y2="-15" stroke="#d88240" stroke-width="3" stroke-linecap="round"/><circle cy="-17" r="4.5" fill="#d88240"/></g></svg>
     <div class="tinfo"><b id="hh">--:--</b><small id="suninfo">Analiza una zona para empezar</small></div>
     <button id="now" type="button">Ahora</button><button id="play" type="button" aria-label="Reproducir el día">▶</button><button id="tbtoggle" type="button" aria-label="Minimizar" aria-expanded="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
   </div>
@@ -255,7 +255,7 @@ const City=L.Layer.extend({
     if($('#sh').checked&&sun&&sun.alt>0.01){
       const ta=Math.tan(sun.alt),sx=-sun.dx,sy=-sun.dy,p=new Path2D();
       for(const b of B){const len=Math.min(b.h/ta,500);add(p,hull(b.p.concat(b.p.map(q=>[q[0]+sx*len,q[1]+sy*len]))))}
-      g.fillStyle='rgba(52,7,22,.20)';g.fill(p);
+      g.fillStyle='rgba(120,60,40,.17)';g.fill(p);
     }
     const paths=BINS.map(()=>new Path2D());
     for(const b of B){add(paths[BINS.findIndex(x=>b.h<x[0])],b.p)}
@@ -591,7 +591,7 @@ const d0=new Date();$('#slider').value=Math.max(0,Math.min(NS-1,Math.round((d0.g
 let USER=[],pick=null,pickMk=null;
 async function loadUser(){try{const r=await fetch('api.php',{cache:'no-store'});if(r.ok){const j=await r.json();if(Array.isArray(j))USER=j}}catch(x){}}
 function endAdd(){$('#addbtn').classList.remove('on');$('#addform').hidden=true;pick=null;if(pickMk){pickMk.remove();pickMk=null}map.off('click',onPick);if(/Toca en el mapa/.test($('#status').textContent))status('')}
-function onPick(e){pick=e.latlng;if(pickMk)pickMk.remove();pickMk=L.circleMarker(pick,{radius:9,color:'#1c1a17',weight:3,fillColor:'#ca5034',fillOpacity:1}).addTo(map);status('');$('#addform').hidden=false;$('#addname').focus()}
+function onPick(e){pick=e.latlng;if(pickMk)pickMk.remove();pickMk=L.circleMarker(pick,{radius:9,color:'#1c1a17',weight:3,fillColor:'#d88240',fillOpacity:1}).addTo(map);status('');$('#addform').hidden=false;$('#addname').focus()}
 $('#addbtn').addEventListener('click',()=>{if($('#addbtn').classList.contains('on')){endAdd();return}$('#addbtn').classList.add('on');map.closePopup();status('Toca en el mapa el sitio exacto de la terraza');map.on('click',onPick)});
 $('#addcancel').addEventListener('click',endAdd);
 $('#addform').addEventListener('submit',async e=>{
