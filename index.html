@@ -8,41 +8,42 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="TERRAZASCONSOL">
 <meta name="description" content="TERRAZASCONSOL. Terrazas con sol: elige la hora, te decimos la terraza.">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#faf5f2">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Hanken+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* TERRAZASCONSOL — estilo inspirado en kivoagentic.ai: blanco, titular fino en dos tonos, naranja en degradado, píldoras, tarjetas redondas con trama de puntos */
-:root{color-scheme:light;--bg:#fff;--ink:#121212;--mut:#8b8681;--line:#ececea;--card:#f5f5f4;--o1:#ffd84d;--o2:#f5a800;--sun:#f7b500;--part:#fde08a;--shade:#3d302a;--night:#dcd8d3;--dots:radial-gradient(rgba(0,0,0,.07) 1px,transparent 1.3px) 0 0/7px 7px}
+:root{color-scheme:light;--bg:#faf5f2;--ink:#1d1d1b;--aub:#340716;--mut:#8a7f7b;--line:#eadfd9;--card:#fff;--red:#ca5034;--org:#d88240;--lav:#b8c1de;--blue:#c8daff;--o1:#d9613f;--o2:#b9432a;--sun:#ca5034;--part:#d88240;--shade:#b8c1de;--night:#e4dfe6;--dots:linear-gradient(transparent,transparent)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{font:16px/1.5 Outfit,system-ui,sans-serif;background:var(--bg);color:var(--ink);overflow-x:clip;-webkit-font-smoothing:antialiased}
+body{font:16px/1.5 'Hanken Grotesk',system-ui,sans-serif;background:var(--bg);color:var(--ink);overflow-x:clip;-webkit-font-smoothing:antialiased}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:#fff;border-radius:999px;padding:10px 18px;min-height:44px;box-shadow:0 2px 10px rgba(0,0,0,.07),0 0 0 1px rgba(0,0,0,.05);font-weight:500}
-button.pri{background:linear-gradient(180deg,var(--o1),var(--o2));color:#1d1600;box-shadow:0 10px 24px rgba(245,168,0,.38),inset 0 -3px 0 rgba(0,0,0,.08);font-weight:600}
+button.pri{background:linear-gradient(180deg,var(--o1),var(--o2));color:#fff;box-shadow:0 10px 24px rgba(202,80,52,.32),inset 0 -3px 0 rgba(0,0,0,.12);font-weight:600}
 button:disabled{opacity:.7}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--o1);outline-offset:2px}
 input[type=text],input[type=date],input[type=number],select{border:0;background:#fff;border-radius:999px;padding:10px 18px;min-height:44px;font-size:16px;box-shadow:inset 0 0 0 1px var(--line)}
 input[type=checkbox]{accent-color:var(--sun);width:18px;height:18px}
-code{font:500 13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:#a56a00}
+code{font:600 13.5px/1.4 'Hanken Grotesk',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--red)}
 .nav{position:sticky;top:10px;z-index:1000;margin:10px auto 0;width:min(620px,calc(100% - 24px));display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 7px 7px 20px;background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:999px;box-shadow:0 10px 34px rgba(0,0,0,.09),0 0 0 1px rgba(0,0,0,.04)}
-.wm{font-weight:800;font-size:19px;letter-spacing:-.04em;white-space:nowrap;display:flex;align-items:center;gap:7px}
-.wm svg{width:28px;height:28px;flex:none}
-.wm i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--sun);margin-left:1px;align-self:flex-end;margin-bottom:6px}
+.wm{display:flex;align-items:center;color:var(--ink)}
+.logo{height:17px;width:auto;display:block}
+.sunmark{fill:var(--sunc,#ca5034);transition:fill .6s;transform-box:fill-box;transform-origin:center;animation:spin 40s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 .hero{width:min(1240px,100%);margin:0 auto;padding:clamp(28px,5vw,56px) max(4vw,16px) 18px}
-.hero h1{font-weight:300;font-size:clamp(36px,6.4vw,64px);line-height:1.02;letter-spacing:-.045em;margin:0 0 16px;text-wrap:balance}
-.hero h1 span{color:var(--mut)}
-.hero p{margin:0 0 22px;font-size:clamp(17px,2.2vw,20px);max-width:640px;color:#3a3734}
+.hero h1{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:clamp(42px,7vw,76px);line-height:.98;letter-spacing:-.02em;color:var(--aub);margin:0 0 16px;text-wrap:balance}
+.hero h1 span{color:var(--red)}
+.hero p{margin:0 0 22px;font-size:clamp(17px,2.2vw,20px);max-width:640px;color:#4a3a3c}
 #search{display:flex;gap:8px;max-width:560px;margin-bottom:14px}
 #search input{flex:1}
-.chips{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:6px;background:rgba(247,181,0,.14);border-radius:999px;max-width:max-content;scrollbar-width:none}
+.chips{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:6px;background:var(--blue);border-radius:999px;max-width:max-content;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chips button{flex:none;min-height:38px;padding:6px 16px;font-size:15px;box-shadow:none;background:transparent;color:#6b5a26}
+.chips button{flex:none;min-height:38px;padding:6px 16px;font-size:15px;box-shadow:none;background:transparent;color:var(--aub)}
 .chips button:hover,.chips button.on{background:#fff;color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.08)}
-.chips button::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:radial-gradient(circle at 35% 30%,#fff1b8,var(--sun));vertical-align:0}
+.chips button::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:var(--red);vertical-align:0}
 main{width:min(1240px,100%);margin:0 auto;padding:0 max(4vw,16px) 40px;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:18px;align-items:start}
-.mapcard{position:sticky;top:84px;border-radius:34px;padding:10px;background:var(--dots),linear-gradient(165deg,#ffe58a,var(--sun) 55%,#e89400)}
+.mapcard{position:sticky;top:84px;border-radius:34px;padding:10px;background:linear-gradient(180deg,#3a0a18 0%,#7d2125 22%,var(--red) 48%,var(--org) 70%,var(--blue) 100%)}
 #mapwrap{position:relative;height:calc(100vh - 120px);min-height:420px;border-radius:26px;overflow:hidden;background:#eceae6}
 #map{position:absolute;inset:0;background:#eceae6}
 .tiles{filter:grayscale(1) brightness(1.08) contrast(.85)}
@@ -58,9 +59,9 @@ main{width:min(1240px,100%);margin:0 auto;padding:0 max(4vw,16px) 40px;display:g
 #timebar #play{width:44px;padding:0}
 #wx{font-size:13px;color:#5d5852;margin-top:8px;display:flex;gap:6px 14px;flex-wrap:wrap}
 #wx b{color:var(--ink);font-weight:500}
-#wxwarn{margin-top:8px;background:rgba(255,236,170,.9);border-radius:14px;padding:8px 12px;font-size:13.5px;line-height:1.35;color:#4d3a00}
+#wxwarn{margin-top:8px;background:rgba(200,218,255,.92);border-radius:14px;padding:8px 12px;font-size:13.5px;line-height:1.35;color:var(--aub)}
 #wxwarn b{font-weight:600}
-.chip.cloud{background:#eef0f2;color:#4b5563}
+.chip.cloud{background:var(--blue);color:var(--aub)}
 #tbtoggle{display:none;width:40px;padding:0!important}
 #tbtoggle svg{transition:transform .2s;vertical-align:middle}
 @media(max-width:600px){
@@ -85,7 +86,7 @@ main{width:min(1240px,100%);margin:0 auto;padding:0 max(4vw,16px) 40px;display:g
 #status{position:absolute;z-index:500;left:68px;top:12px;max-width:min(420px,calc(100% - 210px));background:#fff;border-radius:18px;padding:9px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.12)}
 #status:empty{display:none}
 #addbtn{position:absolute;z-index:500;right:12px;top:12px;font-size:14px;min-height:40px;padding:8px 14px}
-#addbtn.on{background:linear-gradient(180deg,var(--o1),var(--o2));color:#1d1600}
+#addbtn.on{background:linear-gradient(180deg,var(--o1),var(--o2));color:#fff}
 #addform{position:absolute;z-index:600;left:10px;right:10px;bottom:12px;max-width:420px;margin:auto;background:#fff;border-radius:26px;padding:16px;display:grid;gap:10px;box-shadow:0 14px 40px rgba(0,0,0,.25)}
 #addform[hidden]{display:none}
 #addform small{color:var(--mut);font-size:13px}
@@ -94,23 +95,37 @@ main{width:min(1240px,100%);margin:0 auto;padding:0 max(4vw,16px) 40px;display:g
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:0}
 .leaflet-popup-content-wrapper{border-radius:20px}
 .leaflet-touch .leaflet-bar,.leaflet-bar{border:0!important;background:transparent;box-shadow:none!important;margin:12px 0 0 12px!important}
-.leaflet-bar a,.leaflet-touch .leaflet-bar a{width:44px!important;height:44px!important;line-height:42px!important;border:0!important;border-radius:50%!important;background:#fff!important;color:var(--ink)!important;font:300 26px/42px Outfit,system-ui,sans-serif!important;margin-bottom:8px;box-shadow:0 4px 14px rgba(0,0,0,.14)}
+.leaflet-bar a,.leaflet-touch .leaflet-bar a{width:44px!important;height:44px!important;line-height:42px!important;border:0!important;border-radius:50%!important;background:#fff!important;color:var(--ink)!important;font:300 26px/42px 'Hanken Grotesk',system-ui,sans-serif!important;margin-bottom:8px;box-shadow:0 4px 14px rgba(0,0,0,.14)}
 .leaflet-bar a:hover{background:linear-gradient(180deg,var(--o1),var(--o2))!important}
-.leaflet-bar a.leaflet-disabled{opacity:.45}.leaflet-popup-content{font:14px/1.5 Outfit,system-ui,sans-serif}.leaflet-container a{color:#a56a00}
+.leaflet-bar a.leaflet-disabled{opacity:.45}.leaflet-popup-content{font:14px/1.5 'Hanken Grotesk',system-ui,sans-serif}.leaflet-container a{color:var(--red)}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.mapcard{position:relative;top:0;border-radius:30px;padding:8px}#mapwrap{height:62vh;border-radius:24px}.legend{display:none}}
-@media(max-width:600px){.nav{padding-left:16px}.wm{font-size:16px}.wm svg{display:none}#loc span{display:none}#loc{padding:10px 14px}}
+@media(max-width:600px){.nav{padding-left:16px}.logo{height:13px}#loc span{display:none}#loc{padding:10px 14px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <nav class="nav">
-  <div class="wm" aria-label="TERRAZASCONSOL"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="42" cy="21" r="15" fill="#f7b500"/>
-    <path d="M6 37C9 23 19 15 30 15s21 8 24 22c-4-3-8-3-12 0c-4-3-8-3-12 0c-4-3-8-3-12 0c-4-3-8-3-12 0Z" fill="currentColor"/>
-    <rect x="28.7" y="14" width="2.6" height="42" rx="1.3" fill="currentColor"/>
-    <path d="M14 45h32l-3 4H17Z" fill="currentColor"/>
-    <rect x="21" y="54.5" width="18" height="3" rx="1.5" fill="currentColor"/>
-    <path d="M8 44v13M8 50h6v7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-    <path d="M52 44v13M52 50h-6v7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span>TERRAZASCONSOL</span><i></i></div>
+  <div class="wm"><svg class="logo" viewBox="0 0 275.34 21.6" role="img" aria-label="TERRAZASCONSOL"><g id="Capa_1-2" data-name="Capa 1">
+    <g>
+      <g>
+        <polygon fill="currentColor" points="0 2.43 7.11 2.43 7.11 21.3 9.45 21.3 9.45 2.43 16.56 2.43 16.56 .3 0 .3 0 2.43"/>
+        <polygon fill="currentColor" points="18.78 21.3 31.71 21.3 31.71 19.17 21.12 19.17 21.12 11.85 31.41 11.85 31.41 9.75 21.12 9.75 21.12 2.43 31.71 2.43 31.71 .3 18.78 .3 18.78 21.3"/>
+        <path fill="currentColor" d="M46.78,11.67q1.49-.81,2.31-2.21t.83-3.1-.83-3.09-2.31-2.18-3.37-.79h-8.37v21h2.34v-8.82h4.12l6.08,8.82h2.82l-6.11-8.87Q45.65,12.28,46.78,11.67ZM37.38,2.43h6.03q1.8,0,2.95,1.12,1.16,1.13,1.16,2.81,0,1.11-.53,2.01-.52.9-1.45,1.41-.93.51-2.13.51h-6.03V2.43Z"/>
+        <path fill="currentColor" d="M65.08,11.67q1.49-.81,2.31-2.21t.83-3.1-.83-3.09-2.31-2.18-3.37-.79h-8.37v21h2.34v-8.82h4.12l6.08,8.82h2.82l-6.11-8.87Q63.95,12.28,65.08,11.67ZM55.68,2.43h6.03q1.8,0,2.95,1.12,1.16,1.13,1.16,2.81,0,1.11-.53,2.01-.52.9-1.45,1.41-.93.51-2.13.51h-6.03V2.43Z"/>
+        <path fill="currentColor" d="M79.26.3l-9.12,21h2.43l2.39-5.58h10.98l2.41,5.58h2.52L81.75.3H79.26ZM75.88,13.59l4.57-10.63,4.58,10.63H75.88Z"/>
+        <polygon fill="currentColor" points="92.79 2.43 104.46 2.43 92.79 19.41 92.79 21.3 107.34 21.3 107.34 19.17 95.67 19.17 107.34 2.19 107.34 .3 92.79 .3 92.79 2.43"/>
+        <path fill="currentColor" d="M118.38.3l-9.12,21h2.43l2.39-5.58h10.98l2.41,5.58h2.52L120.87.3H118.38ZM115,13.59l4.57-10.63,4.58,10.63H115Z"/>
+        <path fill="currentColor" d="M143.8,10.71q-1.39-.6-3.64-1.2-1.8-.48-2.85-.9t-1.74-1.16-.69-1.9q0-.99.58-1.79.59-.79,1.64-1.24,1.05-.45,2.37-.45,2.07,0,3.43,1.14,1.37,1.14,1.64,2.97l2.37-.48q-.39-2.52-2.39-4.11-1.99-1.59-5.02-1.59-1.98,0-3.59.73-1.6.74-2.52,2.03-.91,1.29-.91,2.88,0,1.92.94,3.07.95,1.16,2.28,1.74,1.34.59,3.56,1.19,1.86.51,2.94.94,1.08.44,1.81,1.23.74.8.74,2.06,0,1.05-.63,1.87-.63.83-1.76,1.29-1.12.47-2.59.47-2.34,0-3.77-1.07-1.42-1.06-1.72-3.01l-2.34.48q.36,2.64,2.46,4.17,2.1,1.53,5.31,1.53,2.07,0,3.76-.74,1.7-.73,2.69-2.05.99-1.32.99-3,0-2.04-.98-3.27Q145.2,11.31,143.8,10.71Z"/>
+        <path fill="currentColor" d="M156.6,3.3q1.95-1.14,4.29-1.14t4.48,1.33,2.99,3.47l2.13-.9q-1.17-2.61-3.72-4.34-2.55-1.72-5.88-1.72-3.03,0-5.52,1.42-2.49,1.43-3.93,3.9-1.44,2.48-1.44,5.48,0,3,1.44,5.47,1.44,2.48,3.93,3.9,2.49,1.43,5.52,1.43,3.33,0,5.88-1.72,2.55-1.73,3.72-4.34l-2.13-.9q-.99,2.13-2.99,3.46-1.99,1.34-4.48,1.34-2.34,0-4.29-1.14-1.95-1.14-3.08-3.12-1.12-1.98-1.12-4.38,0-2.4,1.12-4.38Q154.65,4.44,156.6,3.3Z"/>
+        <path fill="currentColor" d="M189.54,1.42q-2.49-1.42-5.52-1.42t-5.52,1.42-3.93,3.9-1.44,5.48,1.44,5.47,3.93,3.9,5.52,1.43,5.52-1.43,3.93-3.9,1.44-5.47-1.44-5.48T189.54,1.42ZM191.38,15.18q-1.12,1.98-3.06,3.12-1.93,1.14-4.3,1.14-2.34,0-4.29-1.14-1.95-1.14-3.08-3.12-1.12-1.98-1.12-4.38,0-2.4,1.12-4.38,1.13-1.98,3.08-3.12,1.95-1.14,4.29-1.14,2.37,0,4.3,1.14,1.94,1.14,3.06,3.12,1.13,1.98,1.13,4.38Q192.51,13.2,191.38,15.18Z"/>
+        <polygon fill="currentColor" points="213.54 17.46 200.46 .3 198.15 .3 198.15 21.3 200.49 21.3 200.49 4.14 213.57 21.3 215.88 21.3 215.88 .3 213.54 .3 213.54 17.46"/>
+        <path fill="currentColor" d="M231.19,10.71q-1.39-.6-3.64-1.2-1.8-.48-2.85-.9t-1.74-1.16-.69-1.9q0-.99.58-1.79.59-.79,1.64-1.24,1.05-.45,2.37-.45,2.07,0,3.43,1.14,1.37,1.14,1.64,2.97l2.37-.48q-.39-2.52-2.39-4.11-1.99-1.59-5.02-1.59-1.98,0-3.59.73-1.6.74-2.52,2.03-.91,1.29-.91,2.88,0,1.92.94,3.07.95,1.16,2.28,1.74,1.34.59,3.56,1.19,1.86.51,2.94.94,1.08.44,1.81,1.23.74.8.74,2.06,0,1.05-.63,1.87-.63.83-1.76,1.29-1.12.47-2.59.47-2.34,0-3.77-1.07-1.42-1.06-1.72-3.01l-2.34.48q.36,2.64,2.46,4.17,2.1,1.53,5.31,1.53,2.07,0,3.76-.74,1.7-.73,2.69-2.05.99-1.32.99-3,0-2.04-.98-3.27Q232.59,11.31,231.19,10.71Z"/>
+        <polygon fill="currentColor" points="264.75 19.17 264.75 .3 262.41 .3 262.41 21.3 275.34 21.3 275.34 19.17 264.75 19.17"/>
+      </g>
+      <path class="sunmark" d="M247.95,21.6c-.5,0-1.01-.04-1.51-.1l.53-3.77c.66.09,1.35.09,2.01,0l.55,3.76C249.01,21.56,248.48,21.6,247.95,21.6ZM243.47,20.63c-.94-.42-1.81-.98-2.6-1.66l2.48-2.88c.51.44,1.08.81,1.69,1.08L243.47,20.63ZM252.49,20.61l-1.59-3.46c.61-.28,1.17-.64,1.68-1.09l2.5,2.87C254.3,19.61,253.43,20.18,252.49,20.61ZM238.84,16.65c-.56-.87-1-1.82-1.29-2.81l3.64-1.08c.19.64.48,1.25.84,1.82L238.84,16.65ZM257.1,16.59l-3.2-2.05c.36-.56.64-1.18.82-1.82l3.65,1.06C258.09,14.77,257.66,15.72,257.1,16.59ZM240.9,10.78h-3.8c0-1.07.15-2.1.43-3.09l3.65,1.07c-.18.64-.28,1.31-.28,1.99v.03ZM255,10.73c0-.68-.09-1.34-.28-1.98l3.64-1.08c.29.99.44,2.02.45,3.05h-3.81ZM242.02,6.94l-3.2-2.06c.56-.87,1.24-1.65,2.02-2.33l2.49,2.87C242.82,5.86,242.38,6.37,242.02,6.94ZM253.88,6.93c-.37-.57-.81-1.08-1.32-1.52l2.49-2.88c.78.68,1.46,1.46,2.02,2.33L253.88,6.93ZM245.02,4.33l-1.59-3.45c.95-.44,1.94-.73,2.97-.88l.54,3.77C246.27,3.86,245.63,4.05,245.02,4.33ZM250.87,4.33c-.61-.28-1.25-.47-1.92-.57l.53-3.76c1.03.15,2.03.44,2.97.87L250.87,4.33Z"/>
+    </g>
+  </g>
+</svg></div>
   <button type="button" id="loc" class="pri"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="vertical-align:-3px"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg><span style="margin-left:8px">Mi ubicación</span></button>
 </nav>
 <header class="hero">
@@ -135,7 +150,7 @@ main{width:min(1240px,100%);margin:0 auto;padding:0 max(4vw,16px) 40px;display:g
   </form>
   <div id="timebar">
     <div class="clock">
-    <svg id="compass" viewBox="-25 -25 50 50" aria-hidden="true"><circle r="22" fill="none" stroke="currentColor" stroke-opacity=".25"/><text y="-13" text-anchor="middle" font-size="8" fill="currentColor" opacity=".6">N</text><g id="sunarrow"><line x1="0" y1="0" x2="0" y2="-15" stroke="#f7b500" stroke-width="3" stroke-linecap="round"/><circle cy="-17" r="4.5" fill="#f7b500"/></g></svg>
+    <svg id="compass" viewBox="-25 -25 50 50" aria-hidden="true"><circle r="22" fill="none" stroke="currentColor" stroke-opacity=".25"/><text y="-13" text-anchor="middle" font-size="8" fill="currentColor" opacity=".6">N</text><g id="sunarrow"><line x1="0" y1="0" x2="0" y2="-15" stroke="#ca5034" stroke-width="3" stroke-linecap="round"/><circle cy="-17" r="4.5" fill="#ca5034"/></g></svg>
     <div class="tinfo"><b id="hh">--:--</b><small id="suninfo">Analiza una zona para empezar</small></div>
     <button id="now" type="button">Ahora</button><button id="play" type="button" aria-label="Reproducir el día">▶</button><button id="tbtoggle" type="button" aria-label="Minimizar" aria-expanded="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
   </div>
@@ -143,7 +158,7 @@ main{width:min(1240px,100%);margin:0 auto;padding:0 max(4vw,16px) 40px;display:g
   <div id="wxwarn" hidden></div>
   <input id="slider" type="range" min="0" max="67" value="24" aria-label="Hora del día">
   </div>
-  <div class="legend"><span><span class="dot" style="background:var(--sun)"></span>Sol</span><span><span class="dot" style="background:var(--part)"></span>Sol parcial</span><span><span class="dot" style="background:var(--shade)"></span>Sombra</span><span><span class="dot" style="background:#c9c4be"></span>Sin dato de terraza</span></div>
+  <div class="legend"><span><span class="dot" style="background:var(--red)"></span>1 h de sol o más</span><span><span class="dot" style="background:var(--org)"></span>Menos de 1 h de sol</span><span><span class="dot" style="background:var(--lav)"></span>Sin sol</span><span><span class="dot" style="background:#ddd6d3"></span>Sin dato de terraza</span></div>
 </div></div>
 <aside>
 <style>
@@ -161,7 +176,7 @@ aside{display:grid;gap:14px}
 .num{font:500 13px "JetBrains Mono",ui-monospace,monospace;color:var(--mut);letter-spacing:.02em}
 .num b{color:var(--ink)}
 .it h3{margin:2px 0 0;font-size:20px;font-weight:500;letter-spacing:-.02em;line-height:1.2}
-.chip{flex:none;background:#fff;border-radius:999px;padding:6px 12px;font-size:14px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.chip{flex:none;background:var(--bg);border-radius:999px;padding:6px 12px;font-size:14px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.05)}
 .tl{display:flex;height:10px;border-radius:999px;overflow:hidden;position:relative}
 .tl i{flex:1}
 .tl em{position:absolute;top:-3px;bottom:-3px;width:3px;border-radius:2px;background:var(--ink)}
@@ -223,7 +238,7 @@ const venueLayer=L.layerGroup().addTo(map);
 new ResizeObserver(()=>{$('#analyze').style.bottom=($('#timebar').offsetHeight+24)+'px'}).observe($('#timebar'));
 for(const el of ['#timebar','#addform','#analyze','#addbtn'])L.DomEvent.disableClickPropagation(document.querySelector(el)),L.DomEvent.disableScrollPropagation(document.querySelector(el));
 
-const BINS=[[8,'#f1efec'],[14,'#e6e2dd'],[20,'#d9d4ce'],[30,'#c8c2ba'],[1e9,'#b1aaa1']];
+const BINS=[[8,'#f4ece8'],[14,'#ebe0db'],[20,'#e0d2cc'],[30,'#d2c1ba'],[1e9,'#bfaaa2']];
 function hull(P){P.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],up=[];for(const p of P){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}for(let i=P.length-1;i>=0;i--){const p=P[i];while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}up.pop();lo.pop();return lo.concat(up)}
 const City=L.Layer.extend({
   onAdd(m){this.c=L.DomUtil.create('canvas','',m.getPane('city'));this.c.style.pointerEvents='none';m.on('moveend zoomend resize viewreset',this.draw,this);m.on('zoomstart',()=>{this.c.style.opacity=0});this.draw()},
@@ -240,7 +255,7 @@ const City=L.Layer.extend({
     if($('#sh').checked&&sun&&sun.alt>0.01){
       const ta=Math.tan(sun.alt),sx=-sun.dx,sy=-sun.dy,p=new Path2D();
       for(const b of B){const len=Math.min(b.h/ta,500);add(p,hull(b.p.concat(b.p.map(q=>[q[0]+sx*len,q[1]+sy*len]))))}
-      g.fillStyle='rgba(61,48,42,.26)';g.fill(p);
+      g.fillStyle='rgba(52,7,22,.20)';g.fill(p);
     }
     const paths=BINS.map(()=>new Path2D());
     for(const b of B){add(paths[BINS.findIndex(x=>b.h<x[0])],b.p)}
@@ -462,9 +477,13 @@ function ensureScores(){
     v.sc=SUN.map(s=>v.pts.length?v.pts.filter(q=>lit(q[0],q[1],s)).length/v.pts.length:0)}
 }
 const cur=()=>+$('#slider').value;
-const stOf=x=>x>=0.66?'sun':x>0?'part':'shade';
-const COL={sun:'#f7b500',part:'#fde08a',shade:'#3d302a'};
-const LABEL={sun:'Sol',part:'Sol parcial',shade:'Sombra'};
+const stOf=x=>x>=0.5?'sun':'shade';
+function remMin(v,i){let k=i;while(k<=day[1]&&v.sc[k]>=0.5)k++;return (k-i)*STEP}
+function stAt(v,i){if(!v.sc||v.sc[i]<0.5)return 'shade';return remMin(v,i)>=60?'sun':'part'}
+const COL={sun:'#ca5034',part:'#d88240',shade:'#b8c1de'};
+const LABEL={sun:'1 h de sol o más',part:'Menos de 1 h de sol',shade:'Sin sol'};
+const durTxt=m=>m>=60?Math.floor(m/60)+' h'+(m%60?' '+(m%60)+' min':''):m+' min';
+const chipTxt=(v,i)=>{const st=stAt(v,i);return st==='shade'?'Sin sol':'Sol '+durTxt(remMin(v,i))+' más'};
 function ranges(v){const out=[];let a=-1;for(let i=day[0];i<=day[1]+1;i++){const on=i<=day[1]&&v.sc[i]>=0.5;if(on&&a<0)a=i;if(!on&&a>=0){out.push([a,i]);a=-1}}return out}
 const rtext=v=>{const r=ranges(v);return r.length?r.map(([a,b])=>fmt(SLOT0+a*STEP)+'–'+fmt(SLOT0+b*STEP)).join(', '):'sin sol directo este día'};
 const sunMin=v=>v.sc.slice(day[0],day[1]+1).reduce((a,b)=>a+b,0)*STEP;
@@ -505,14 +524,15 @@ function setTime(){
     $('#sunarrow').style.opacity=s.alt>0?1:.25;
   }
   wxShow(cur());city.draw();render();
+  const w=wxAt(cur()),a=s?s.alt/rad:-1;document.documentElement.style.setProperty('--sunc',a<=0||(w&&w.bad)?'#b8c1de':a<15?'#d88240':'#ca5034');
 }
 
 function popup(v){
-  const i=cur(),st=stOf(v.sc[i]),t=v.t;
+  const i=cur(),st=stAt(v,i),t=v.t;
   const g=t.gmaps||('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent((t.name||'')+' '+v.la+','+v.lo));
   return '<b>'+esc(v.name)+'</b><br><span style="color:#777">'+esc([t.amenity,t.cuisine].filter(Boolean).join(' · '))+'</span><br>'+
     (v.terr?'':'<i>'+(t.user?'Sin terraza':t.google?(t.noTerr?'Según Google no tiene terraza':'Google no indica si tiene terraza'):'OSM no indica si tiene terraza')+'</i><br>')+
-    'A las '+fmt(SLOT0+i*STEP)+': <b>'+LABEL[st]+((wxAt(i)||{}).bad&&st!=='shade'?' (pero nublado)':'')+'</b><br>Sol: '+esc(rtext(v))+'<br>'+
+    'A las '+fmt(SLOT0+i*STEP)+': <b>'+chipTxt(v,i)+((wxAt(i)||{}).bad&&st!=='shade'?' (pero nublado)':'')+'</b><br>Sol: '+esc(rtext(v))+'<br>'+
     '<a href="'+g+'" target="_blank" rel="noopener">Google Maps</a>'+(t.user?' · <i>añadido a mano</i> · <a href="#" data-del="'+esc(t.user)+'">Borrar</a>':t.google?' · <i>datos de Google</i>':' · <a href="https://www.openstreetmap.org/'+esc(v.id)+'" target="_blank" rel="noopener">OSM</a>');
 }
 function render(){
@@ -521,18 +541,18 @@ function render(){
   venueLayer.clearLayers();
   let list=V.filter(v=>(all||v.terr)&&v.sc);
   for(const v of list){
-    const st=stOf(v.sc[i]);
-    L.circleMarker([v.la,v.lo],{radius:v.terr?7:5,color:'#fff',weight:2,fillColor:v.terr?COL[st]:'#c9c4be',fillOpacity:v.terr?1:.85}).bindPopup(()=>popup(v)).addTo(venueLayer);
+    const st=stAt(v,i);
+    L.circleMarker([v.la,v.lo],{radius:v.terr?7:5,color:'#fff',weight:2,fillColor:v.terr?COL[st]:'#ddd6d3',fillOpacity:v.terr?1:.9}).bindPopup(()=>popup(v)).addTo(venueLayer);
   }
-  if(only)list=list.filter(v=>v.sc[i]>0);
-  if(me&&$('#near').checked)list.sort((a,b)=>map.distance(me,[a.la,a.lo])-map.distance(me,[b.la,b.lo]));else list.sort((a,b)=>(b.sc[i]-a.sc[i])||(b.terr-a.terr)||(sunMin(b)-sunMin(a)));
+  if(only)list=list.filter(v=>v.sc[i]>=0.5);
+  if(me&&$('#near').checked)list.sort((a,b)=>map.distance(me,[a.la,a.lo])-map.distance(me,[b.la,b.lo]));else list.sort((a,b)=>(remMin(b,i)-remMin(a,i))||(b.terr-a.terr)||(sunMin(b)-sunMin(a)));
   const span=day[1]-day[0]+1,pos=(i-day[0]+.5)/span*100,wb=(wxAt(i)||{}).bad;
   $('#list').innerHTML=list.length?list.slice(0,300).map((v,k)=>{
-    const st=stOf(v.sc[i]);
-    const cells=v.sc.slice(day[0],day[1]+1).map((x,j)=>'<i style="background:'+(SUN[day[0]+j].alt<=0?'var(--night)':COL[stOf(x)])+'"></i>').join('');
+    const st=stAt(v,i);
+    const cells=v.sc.slice(day[0],day[1]+1).map((x,j)=>'<i style="background:'+(SUN[day[0]+j].alt<=0?'var(--night)':x>=0.5?'var(--red)':'var(--lav)')+'"></i>').join('');
     const N=String(Math.min(list.length,300)).padStart(2,'0');
     return '<div class="it" data-k="'+V.indexOf(v)+'" tabindex="0"><div class="ih"><div><div class="num"><b>'+String(k+1).padStart(2,'0')+'</b> / '+N+'</div><h3>'+esc(v.name)+'</h3></div>'+
-      '<span class="chip'+(wb&&st!=='shade'?' cloud':'')+'"><span class="dot" style="background:'+(v.terr?COL[st]:'#c9c4be')+'"></span>'+LABEL[st]+(wb&&st!=='shade'?' · nublado':'')+'</span></div>'+
+      '<span class="chip'+(wb&&st!=='shade'?' cloud':'')+'"><span class="dot" style="background:'+(v.terr?COL[st]:'#ddd6d3')+'"></span>'+chipTxt(v,i)+(wb&&st!=='shade'?' · nublado':'')+'</span></div>'+
       '<div class="tl">'+cells+'<em style="left:'+pos.toFixed(1)+'%"></em></div>'+
       '<div class="rg">'+distTxt(v)+(v.terr?'':'Sin dato de terraza · ')+'Sol <code>'+esc(rtext(v))+'</code> · '+Math.round(sunMin(v)/60*10)/10+' h</div></div>';
   }).join(''):'<div class="empty">'+(V.length?'Ningún local cumple el filtro a esta hora.':'No hay restaurantes con terraza registrados en esta zona. Prueba a marcar «Incluir locales sin dato de terraza».')+'</div>';
@@ -571,7 +591,7 @@ const d0=new Date();$('#slider').value=Math.max(0,Math.min(NS-1,Math.round((d0.g
 let USER=[],pick=null,pickMk=null;
 async function loadUser(){try{const r=await fetch('api.php',{cache:'no-store'});if(r.ok){const j=await r.json();if(Array.isArray(j))USER=j}}catch(x){}}
 function endAdd(){$('#addbtn').classList.remove('on');$('#addform').hidden=true;pick=null;if(pickMk){pickMk.remove();pickMk=null}map.off('click',onPick);if(/Toca en el mapa/.test($('#status').textContent))status('')}
-function onPick(e){pick=e.latlng;if(pickMk)pickMk.remove();pickMk=L.circleMarker(pick,{radius:9,color:'#1c1a17',weight:3,fillColor:'#f7b500',fillOpacity:1}).addTo(map);status('');$('#addform').hidden=false;$('#addname').focus()}
+function onPick(e){pick=e.latlng;if(pickMk)pickMk.remove();pickMk=L.circleMarker(pick,{radius:9,color:'#1c1a17',weight:3,fillColor:'#ca5034',fillOpacity:1}).addTo(map);status('');$('#addform').hidden=false;$('#addname').focus()}
 $('#addbtn').addEventListener('click',()=>{if($('#addbtn').classList.contains('on')){endAdd();return}$('#addbtn').classList.add('on');map.closePopup();status('Toca en el mapa el sitio exacto de la terraza');map.on('click',onPick)});
 $('#addcancel').addEventListener('click',endAdd);
 $('#addform').addEventListener('submit',async e=>{
