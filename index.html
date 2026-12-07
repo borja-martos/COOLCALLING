@@ -162,7 +162,7 @@ main{width:min(1240px,100%);margin:0 auto;padding:0 max(4vw,16px) 40px;display:g
   <div id="wxwarn" hidden></div>
   <input id="slider" type="range" min="0" max="67" value="24" aria-label="Hora del día">
   </div>
-  <div class="legend"><span><span class="dot" style="background:var(--org)"></span>1 h de sol o más</span><span><span class="dot" style="background:var(--peach)"></span>Menos de 1 h de sol</span><span><span class="dot" style="background:var(--lav)"></span>Sin sol</span><span><span class="star">★</span>Nota Google &gt; 4,6</span></div>
+  <div class="legend"><span><span class="dot" style="background:var(--org)"></span>1 h de sol o más</span><span><span class="dot" style="background:var(--peach)"></span>Menos de 1 h de sol</span><span><span class="dot" style="background:var(--lav)"></span>Sin sol</span><span><span class="dot" style="background:var(--org);width:7px;height:7px;opacity:.85"></span>Terraza probable</span><span><span class="star">★</span>Nota Google &gt; 4,6</span></div>
 </div></div>
 <aside>
 <style>
@@ -198,7 +198,7 @@ aside{display:grid;gap:14px}
     <label><input type="checkbox" id="sh" checked> Dibujar sombras</label>
     <label>Altura por defecto <input type="number" id="defh" value="10" min="3" max="40" step="1"> m</label>
   </div>
-  <div class="mleg"><span><span class="dot" style="background:var(--org)"></span>1 h de sol o más</span><span><span class="dot" style="background:var(--peach)"></span>Menos de 1 h</span><span><span class="dot" style="background:var(--lav)"></span>Sin sol</span><span><span class="star">★</span>Nota Google &gt; 4,6</span></div>
+  <div class="mleg"><span><span class="dot" style="background:var(--org)"></span>1 h de sol o más</span><span><span class="dot" style="background:var(--peach)"></span>Menos de 1 h</span><span><span class="dot" style="background:var(--lav)"></span>Sin sol</span><span><span class="dot" style="background:var(--org);width:7px;height:7px;opacity:.85"></span>Terraza probable</span><span><span class="star">★</span>Nota Google &gt; 4,6</span></div>
   <div id="summary"></div>
 </div>
 <div id="list"><div class="empty">Mueve el mapa a la zona que quieras (máx. unos 2 km) y pulsa «Analizar esta zona».</div></div>
@@ -379,12 +379,12 @@ function build(blds,vens,c){
   B.forEach((b,i)=>{let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const q of b.p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])}b.bb=[x0,y0,x1,y1];Hmax=Math.max(Hmax,b.h);
     for(let I=Math.floor(x0/CELL);I<=Math.floor(x1/CELL);I++)for(let J=Math.floor(y0/CELL);J<=Math.floor(y1/CELL);J++){const k=key(I,J);(grid.get(k)||grid.set(k,[]).get(k)).push(i);if(!(cellMax.get(k)>=b.h))cellMax.set(k,b.h)}});
   seen=new Int32Array(B.length);
-  $('#summary').textContent=B.length.toLocaleString('es')+' edificios ('+Math.round(100*known/Math.max(1,B.length))+'% con altura o plantas en OSM) · '+V.filter(v=>v.terr).length+' locales con terraza confirmada'+(CITY?' · plano de '+CITY.name+' del '+SEV.date.split('-').reverse().join('/'):'');
+  sumBase=B.length.toLocaleString('es')+' edificios ('+Math.round(100*known/Math.max(1,B.length))+'% con altura o plantas en OSM)'+(CITY?' · plano de '+CITY.name+' del '+SEV.date.split('-').reverse().join('/'):'');
   computeAll();
 }
 
 /* ---------- locales de Google (con dato de terraza) ---------- */
-let gTok=0;
+let gTok=0,sumBase='';
 const normN=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\b(bar|cafe|cafeteria|restaurante|restaurant|cerveceria|taberna|la|el|los|las|de|del)\b/g,'').replace(/[^a-z0-9]/g,'');
 async function googleMore(vb){
   const tok=++gTok,area=lastArea;
@@ -397,11 +397,10 @@ async function googleMore(vb){
       const gx=toXY(g.lat,g.lon),gn=normN(g.name);
       const m=V.find(v=>{const dx=v.xy[0]-gx[0],dy=v.xy[1]-gx[1];if(dx*dx+dy*dy>45*45)return false;const vn=normN(v.name);return vn&&gn&&(vn.includes(gn)||gn.includes(vn)||vn.slice(0,5)===gn.slice(0,5))});
       if(m){m.t.gmaps=g.uri;if(g.rating!=null){m.t.rating=g.rating;m.t.nr=g.nr;upd++}if(g.terr===true&&!m.terr){m.terr=true;m.t.outdoor_seating='yes';m.sc=null;upd++}continue}
-      if(V.some(v=>v.id==='g/'+g.id))continue;
+      if(V.some(v=>v.id==='g/'+g.id)||g.terr===false)continue;
       V.push({id:'g/'+g.id,name:g.name||'(sin nombre)',t:{name:g.name,amenity:g.type,outdoor_seating:g.terr?'yes':'',gmaps:g.uri,google:1,noTerr:g.terr===false,rating:g.rating,nr:g.nr},la:g.lat,lo:g.lon,terr:!!g.terr,xy:gx,sc:null});added++;
     }
-    if(added||upd){ensureScores();render();const k=V.filter(v=>v.t.google&&v.terr).length;
-      $('#summary').textContent=$('#summary').textContent.replace(/ · \d+ más de Google$/,'')+(k?' · '+k+' más de Google':'')}
+    if(added||upd){ensureScores();render()}
   }catch(x){}
 }
 
@@ -439,18 +438,25 @@ function placeTerrace(v){
     // dentro de un edificio grande (mercado, centro comercial, estación) y lejos de la fachada: interior cubierto
     let dmin=1e9;for(let k=0;k<b.p.length;k++){const a=b.p[k],c=b.p[(k+1)%b.p.length],ex=c[0]-a[0],ey=c[1]-a[1],L2=ex*ex+ey*ey||1,u=Math.max(0,Math.min(1,((x-a[0])*ex+(y-a[1])*ey)/L2));dmin=Math.min(dmin,Math.hypot(x-a[0]-u*ex,y-a[1]-u*ey))}
     if(b.area>2000&&dmin>4){v.covered=true;v.pts=[];return}}
-  for(const e of edges.slice(0,30)){
+  let fb=null;
+  const streetAt=(e,nx,ny,tx,ty)=>inside(e.qx+nx*5.5,e.qy+ny*5.5)<0&&inside(e.qx+nx*4.5+tx*4,e.qy+ny*4.5+ty*4)<0&&inside(e.qx+nx*4.5-tx*4,e.qy+ny*4.5-ty*4)<0;
+  for(const e of edges.slice(0,40)){
     const tx=e.ex/e.L,ty=e.ey/e.L;
-    for(const s of [1,-1]){
-      const nx=-ty*s,ny=tx*s, px=e.qx+nx*2.5, py=e.qy+ny*2.5;
-      if(!inB&&e.d>12)break;
+    if(!inB&&e.d>12)break;
+    if(fb&&e.d>fb.d+15)break;
+    for(const sg of [1,-1]){
+      const nx=-ty*sg,ny=tx*sg, px=e.qx+nx*2.5, py=e.qy+ny*2.5;
       if(inside(px,py)>=0)continue;
       if(!inB&&((px-e.qx)*(x-e.qx)+(py-e.qy)*(y-e.qy))<0)continue; // mismo lado que el punto original
-      v.pts=[[px,py],[px+tx*3,py+ty*3],[px-tx*3,py-ty*3]].filter(q=>inside(q[0],q[1])<0);
-      return;
+      const pts=[[px,py],[px+tx*3,py+ty*3],[px-tx*3,py-ty*3]].filter(q=>inside(q[0],q[1])<0);
+      const st=streetAt(e,nx,ny,tx,ty);
+      if(st){v.pts=pts;v.street=true;return}
+      if(!fb)fb={d:e.d,pts};
     }
   }
+  if(fb){v.pts=fb.pts;v.street=false;return}
   v.pts=inB?[]:[[x,y],[x+2.5,y],[x-2.5,y]].filter(q=>inside(q[0],q[1])<0);
+  v.street=!inB&&v.pts.length===3;
 }
 function lit(px,py,sun){
   if(sun.alt<=0.005)return false;
@@ -482,9 +488,10 @@ function computeAll(){
   scoresReady=true;ensureScores();setTime();loadWx();
 }
 function ensureScores(){
-  const all=false;
-  for(const v of V){if(v.sc||!(all||v.terr))continue;
+  for(const v of V){if(v.sc)continue;
     if(!v.pts)placeTerrace(v);
+    v.hide=v.covered||!v.pts.length||(!v.terr&&!v.street);
+    if(v.hide){v.sc=[];continue}
     v.sc=SUN.map(s=>v.pts.length?v.pts.filter(q=>lit(q[0],q[1],s)).length/v.pts.length:0)}
 }
 const cur=()=>+$('#slider').value;
@@ -542,7 +549,7 @@ function popup(v){
   const i=cur(),st=stAt(v,i),t=v.t;
   const g=t.gmaps||('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent((t.name||'')+' '+v.la+','+v.lo));
   return '<b>'+esc(v.name)+'</b>'+(v.t.rating!=null?' <span class="rt">★ '+String(v.t.rating).replace('.',',')+'</span>':'')+'<br><span style="color:#777">'+esc([t.amenity,t.cuisine].filter(Boolean).join(' · '))+'</span><br>'+
-    (v.terr?'':'<i>'+(t.user?'Sin terraza':t.google?(t.noTerr?'Según Google no tiene terraza':'Google no indica si tiene terraza'):'OSM no indica si tiene terraza')+'</i><br>')+
+    (v.terr?'':'<i>Terraza probable: tiene acera delante, pero ninguna fuente lo confirma</i><br>')+
     'A las '+fmt(SLOT0+i*STEP)+': <b>'+chipTxt(v,i)+((wxAt(i)||{}).bad&&st!=='shade'?' (pero nublado)':'')+'</b><br>Sol: '+esc(rtext(v))+'<br>'+
     '<a href="'+g+'" target="_blank" rel="noopener">Google Maps</a>'+(t.user?' · <i>añadido a mano</i> · <a href="#" data-del="'+esc(t.user)+'">Borrar</a>':t.google?' · <i>datos de Google</i>':' · <a href="https://www.openstreetmap.org/'+esc(v.id)+'" target="_blank" rel="noopener">OSM</a>');
 }
@@ -550,18 +557,19 @@ const starIcon=c=>L.divIcon({className:'stmk',iconSize:[24,24],iconAnchor:[12,12
 const rtTxt=v=>v.t.rating!=null?'<span class="rt">★ '+String(v.t.rating).replace('.',',')+'</span>'+(v.t.nr?' ('+v.t.nr.toLocaleString('es')+')':'')+' · ':'';
 function render(){
   if(!scoresReady)return;
-  const i=cur(),all=false,only=$('#onlysun').checked;
-  let list=V.filter(v=>(all||v.terr)&&v.sc);
+  const i=cur(),only=$('#onlysun').checked;
+  let list=V.filter(v=>v.sc&&!v.hide);
+  {const nc=list.filter(v=>v.terr).length;$('#summary').textContent=sumBase+' · '+nc+' con terraza confirmada · '+(list.length-nc)+' con terraza probable (acera delante, sin confirmar)'}
   const keep=new Set();
   for(const v of list){
-    const st=stAt(v,i),col=v.terr?COL[st]:'#ddd6d3',star=v.t.rating>4.6;
+    const st=stAt(v,i),col=COL[st],star=v.t.rating>4.6;
     keep.add(v.id);let mk=MK.get(v.id);
     if(mk&&mk.isStar!==star){venueLayer.removeLayer(mk);MK.delete(v.id);mk=null}
     if(star){
       if(mk){if(mk.col!==col){mk.setIcon(starIcon(col));mk.col=col}}
       else{mk=L.marker([v.la,v.lo],{icon:starIcon(col),zIndexOffset:500}).bindPopup(()=>popup(v)).addTo(venueLayer);mk.isStar=true;mk.col=col;MK.set(v.id,mk)}
     }else{
-      const sty={radius:7,color:'#fff',weight:2,fillColor:col,fillOpacity:1};
+      const sty={radius:v.terr?7:5,color:'#fff',weight:v.terr?2:1.5,fillColor:col,fillOpacity:v.terr?1:.85};
       if(mk)mk.setStyle(sty);else{mk=L.circleMarker([v.la,v.lo],sty).bindPopup(()=>popup(v)).addTo(venueLayer);mk.isStar=false;MK.set(v.id,mk)}
     }
     if(mk.isPopupOpen())mk.setPopupContent(popup(v));
@@ -575,10 +583,10 @@ function render(){
     const cells=v.sc.slice(day[0],day[1]+1).map((x,j)=>'<i style="background:'+(SUN[day[0]+j].alt<=0?'var(--night)':x>=0.5?'var(--org)':'var(--lav)')+'"></i>').join('');
     const N=String(Math.min(list.length,300)).padStart(2,'0');
     return '<div class="it" data-k="'+V.indexOf(v)+'" tabindex="0"><div class="ih"><div><div class="num"><b>'+String(k+1).padStart(2,'0')+'</b> / '+N+'</div><h3>'+esc(v.name)+'</h3></div>'+
-      '<span class="chip'+(wb&&st!=='shade'?' cloud':'')+'"><span class="dot" style="background:'+(v.terr?COL[st]:'#ddd6d3')+'"></span>'+chipTxt(v,i)+(wb&&st!=='shade'?' · nublado':'')+'</span></div>'+
+      '<span class="chip'+(wb&&st!=='shade'?' cloud':'')+'"><span class="dot" style="background:'+COL[st]+'"></span>'+chipTxt(v,i)+(wb&&st!=='shade'?' · nublado':'')+'</span></div>'+
       '<div class="tl">'+cells+'<em style="left:'+pos.toFixed(1)+'%"></em></div>'+
-      '<div class="rg">'+rtTxt(v)+distTxt(v)+(v.terr?'':'Sin dato de terraza · ')+'Sol <code>'+esc(rtext(v))+'</code> · '+Math.round(sunMin(v)/60*10)/10+' h</div></div>';
-  }).join(''):'<div class="empty">'+(V.length?'Ningún local cumple el filtro a esta hora.':'No hay locales con terraza confirmada en esta zona. Si conoces alguno, añádelo con «+ Añadir local».')+'</div>';
+      '<div class="rg">'+rtTxt(v)+distTxt(v)+(v.terr?'':'Terraza probable · ')+'Sol <code>'+esc(rtext(v))+'</code> · '+Math.round(sunMin(v)/60*10)/10+' h</div></div>';
+  }).join(''):'<div class="empty">'+(V.length?'Ningún local cumple el filtro a esta hora.':'No hay locales con terraza en esta zona. Si conoces alguno, añádelo con «+ Añadir local».')+'</div>';
 }
 
 /* ---------- eventos ---------- */
