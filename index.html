@@ -162,7 +162,7 @@ main{width:min(1240px,100%);margin:0 auto;padding:0 max(4vw,16px) 40px;display:g
   <div id="wxwarn" hidden></div>
   <input id="slider" type="range" min="0" max="67" value="24" aria-label="Hora del día">
   </div>
-  <div class="legend"><span><span class="dot" style="background:var(--org)"></span>1 h de sol o más</span><span><span class="dot" style="background:var(--peach)"></span>Menos de 1 h de sol</span><span><span class="dot" style="background:var(--lav)"></span>Sin sol</span><span><span class="dot" style="background:var(--org);width:7px;height:7px;opacity:.85"></span>Terraza probable</span><span><span class="star">★</span>Nota Google &gt; 4,6</span></div>
+  <div class="legend"><span><span class="dot" style="background:var(--org)"></span>1 h de sol o más</span><span><span class="dot" style="background:var(--peach)"></span>Menos de 1 h de sol</span><span><span class="dot" style="background:var(--lav)"></span>Sin sol</span><span><span class="dot" style="background:var(--org);width:7px;height:7px;opacity:.85"></span>Terraza probable</span><span><span class="star">★</span>Nota Google 4,4 o más</span></div>
 </div></div>
 <aside>
 <style>
@@ -198,7 +198,7 @@ aside{display:grid;gap:14px}
     <label><input type="checkbox" id="sh" checked> Dibujar sombras</label>
     <label>Altura por defecto <input type="number" id="defh" value="10" min="3" max="40" step="1"> m</label>
   </div>
-  <div class="mleg"><span><span class="dot" style="background:var(--org)"></span>1 h de sol o más</span><span><span class="dot" style="background:var(--peach)"></span>Menos de 1 h</span><span><span class="dot" style="background:var(--lav)"></span>Sin sol</span><span><span class="dot" style="background:var(--org);width:7px;height:7px;opacity:.85"></span>Terraza probable</span><span><span class="star">★</span>Nota Google &gt; 4,6</span></div>
+  <div class="mleg"><span><span class="dot" style="background:var(--org)"></span>1 h de sol o más</span><span><span class="dot" style="background:var(--peach)"></span>Menos de 1 h</span><span><span class="dot" style="background:var(--lav)"></span>Sin sol</span><span><span class="dot" style="background:var(--org);width:7px;height:7px;opacity:.85"></span>Terraza probable</span><span><span class="star">★</span>Nota Google 4,4 o más</span></div>
   <div id="summary"></div>
 </div>
 <div id="list"><div class="empty">Mueve el mapa a la zona que quieras (máx. unos 2 km) y pulsa «Analizar esta zona».</div></div>
@@ -565,7 +565,7 @@ function render(){
   {const nc=list.filter(v=>v.terr).length;$('#summary').textContent=sumBase+' · '+nc+' con terraza confirmada · '+(list.length-nc)+' con terraza probable (acera delante, sin confirmar)'}
   const keep=new Set();
   for(const v of list){
-    const st=stAt(v,i),col=COL[st],star=v.t.rating>4.6;
+    const st=stAt(v,i),col=COL[st],star=v.t.rating>=4.4;
     keep.add(v.id);let mk=MK.get(v.id);
     if(mk&&mk.isStar!==star){venueLayer.removeLayer(mk);MK.delete(v.id);mk=null}
     if(star){
