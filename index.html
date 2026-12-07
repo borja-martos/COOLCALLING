@@ -268,7 +268,8 @@ const cityAt=(la,lo)=>CITIES.find(c=>la>c.S&&la<c.N&&lo>c.W&&lo<c.E)||null;
 const inSev=(la,lo)=>!!cityAt(la,lo);
 async function useCity(c){if(!IDX.has(c.id)){const r=await fetch('datos/'+c.id+'/index.json',{cache:'no-cache'});if(!r.ok)throw new Error('HTTP '+r.status);IDX.set(c.id,await r.json())}CITY=c;SEV=IDX.get(c.id)}
 function scheduleAnalyze(force){clearTimeout(deb);deb=setTimeout(()=>{const c=map.getCenter();if(force||inSev(c.lat,c.lng))analyze()},force?60:500)}
-map.on('moveend',()=>{if(lastArea&&lastArea.contains(map.getBounds()))return;scheduleAnalyze(false)});
+let gDeb=0;
+map.on('moveend',()=>{if(lastArea&&lastArea.contains(map.getBounds())){clearTimeout(gDeb);gDeb=setTimeout(()=>googleMore(map.getBounds()),500);return}scheduleAnalyze(false)});
 function tileRange(bd){const k=111320*Math.cos(bd.getCenter().lat*rad),mla=150/ky,mlo=150/k;
   return [Math.floor((bd.getSouth()-mla-SEV.S)/SEV.TLAT),Math.floor((bd.getNorth()+mla-SEV.S)/SEV.TLAT),Math.floor((bd.getWest()-mlo-SEV.W)/SEV.TLON),Math.floor((bd.getEast()+mlo-SEV.W)/SEV.TLON)]}
 function covered(bd){if(!SEV||!SEV.done)return !!SEV;const [i0,i1,j0,j1]=tileRange(bd),d=new Set(SEV.done),C=SEV.CH;
@@ -346,12 +347,11 @@ async function googleMore(vb){
     const j=await r.json();if(tok!==gTok||area!==lastArea||!Array.isArray(j.places))return;
     let added=0,upd=0;
     for(const g of j.places){
-      if(g.terr===false)continue;
       const gx=toXY(g.lat,g.lon),gn=normN(g.name);
       const m=V.find(v=>{const dx=v.xy[0]-gx[0],dy=v.xy[1]-gx[1];if(dx*dx+dy*dy>45*45)return false;const vn=normN(v.name);return vn&&gn&&(vn.includes(gn)||gn.includes(vn)||vn.slice(0,5)===gn.slice(0,5))});
-      if(m){m.t.gmaps=g.uri;if(g.terr&&!m.terr){m.terr=true;m.t.outdoor_seating='yes';m.sc=null;upd++}continue}
+      if(m){m.t.gmaps=g.uri;if(g.terr===true&&!m.terr){m.terr=true;m.t.outdoor_seating='yes';m.sc=null;upd++}continue}
       if(V.some(v=>v.id==='g/'+g.id))continue;
-      V.push({id:'g/'+g.id,name:g.name||'(sin nombre)',t:{name:g.name,amenity:g.type,outdoor_seating:g.terr?'yes':'',gmaps:g.uri,google:1},la:g.lat,lo:g.lon,terr:!!g.terr,xy:gx,sc:null});added++;
+      V.push({id:'g/'+g.id,name:g.name||'(sin nombre)',t:{name:g.name,amenity:g.type,outdoor_seating:g.terr?'yes':'',gmaps:g.uri,google:1,noTerr:g.terr===false},la:g.lat,lo:g.lon,terr:!!g.terr,xy:gx,sc:null});added++;
     }
     if(added||upd){ensureScores();render();const k=V.filter(v=>v.t.google&&v.terr).length;
       $('#summary').textContent=$('#summary').textContent.replace(/ · \d+ más de Google$/,'')+(k?' · '+k+' más de Google':'')}
@@ -459,7 +459,7 @@ function popup(v){
   const i=cur(),st=stOf(v.sc[i]),t=v.t;
   const g=t.gmaps||('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent((t.name||'')+' '+v.la+','+v.lo));
   return '<b>'+esc(v.name)+'</b><br><span style="color:#777">'+esc([t.amenity,t.cuisine].filter(Boolean).join(' · '))+'</span><br>'+
-    (v.terr?'':'<i>'+(t.user?'Sin terraza':t.google?'Google no indica si tiene terraza':'OSM no indica si tiene terraza')+'</i><br>')+
+    (v.terr?'':'<i>'+(t.user?'Sin terraza':t.google?(t.noTerr?'Según Google no tiene terraza':'Google no indica si tiene terraza'):'OSM no indica si tiene terraza')+'</i><br>')+
     'A las '+fmt(SLOT0+i*STEP)+': <b>'+LABEL[st]+'</b><br>Sol: '+esc(rtext(v))+'<br>'+
     '<a href="'+g+'" target="_blank" rel="noopener">Google Maps</a>'+(t.user?' · <i>añadido a mano</i> · <a href="#" data-del="'+esc(t.user)+'">Borrar</a>':t.google?' · <i>datos de Google</i>':' · <a href="https://www.openstreetmap.org/'+esc(v.id)+'" target="_blank" rel="noopener">OSM</a>');
 }
