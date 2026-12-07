@@ -65,12 +65,14 @@ $cells = [];
 for ($i = (int)floor($s / CLAT); $i <= (int)floor($n / CLAT); $i++)
     for ($j = (int)floor($w / CLON); $j <= (int)floor($e / CLON); $j++) $cells[] = [$i, $j];
 
-$places = []; $todo = []; $errors = [];
+$places = []; $todo = []; $errors = []; $fallback = [];
 foreach ($cells as [$i, $j]) {
     $f = "$cacheDir/c2_{$i}_{$j}.json";
     if (is_file($f) && time() - filemtime($f) < TTL) {
         foreach ((array)json_decode((string)file_get_contents($f), true) as $p) $places[$p['id']] = $p;
     } else $todo[] = [$i, $j];
+    $old = "$cacheDir/c_{$i}_{$j}.json";   // caché anterior (sin nota), por si no queda presupuesto
+    if (!is_file($f) && is_file($old)) $fallback[] = $old;
 }
 $pending = 0;
 if ($todo) {
@@ -106,6 +108,9 @@ if ($todo) {
         foreach ($keep as $id => $p) $places[$id] = $p;
     }
     file_put_contents($budgetFile, json_encode($budget));
+}
+if ($pending > 0 || $errors) {
+    foreach ($fallback as $old) foreach ((array)json_decode((string)file_get_contents($old), true) as $p) if (!isset($places[$p['id']])) $places[$p['id']] = $p;
 }
 $list = [];
 foreach ($places as $p) if ($p['lat'] >= $s && $p['lat'] <= $n && $p['lon'] >= $w && $p['lon'] <= $e) $list[] = $p;

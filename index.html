@@ -392,6 +392,9 @@ async function googleMore(vb){
     const q='s='+vb.getSouth().toFixed(5)+'&w='+vb.getWest().toFixed(5)+'&n='+vb.getNorth().toFixed(5)+'&e='+vb.getEast().toFixed(5);
     const r=await fetch('gplaces.php?'+q,{cache:'no-store'});if(!r.ok)return;
     const j=await r.json();if(tok!==gTok||area!==lastArea||!Array.isArray(j.places))return;
+    if(j.pending>0)status('Google: se ha alcanzado el tope de consultas de este mes ('+j.budget.used+' de '+j.budget.cap+'). Faltan locales y notas de esta zona.');
+    else if(j.errors&&j.errors.length)status('Google no ha respondido bien: '+j.errors[0]);
+    else if(j.error)status('Google: '+j.error);
     let added=0,upd=0;
     for(const g of j.places){
       const gx=toXY(g.lat,g.lon),gn=normN(g.name);
