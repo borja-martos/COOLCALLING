@@ -313,7 +313,7 @@ async function analyze(){
     const [blds,vens]=tile?await loadTiles(bd):await fromOverpass(bd);
     status('Calculando sol y sombras…');await new Promise(r=>setTimeout(r,20));
     for(const u of USER)if(bd.contains([u.lat,u.lon]))vens.push({id:'user/'+u.id,name:u.name,la:u.lat,lo:u.lon,t:{name:u.name,amenity:u.type,outdoor_seating:u.terr?'yes':'',user:u.id}});
-    build(blds,vens,c);lastArea=bd;status('');
+    build(blds,vens,c);lastArea=bd;status('');googleMore(map.getBounds());
   }catch(x){status(x.message)}
   finally{busy=false;$('#analyze').disabled=false;$('#analyze').textContent='Analizar esta zona';if(again){again=false;scheduleAnalyze(true)}}
 }
@@ -328,6 +328,29 @@ function build(blds,vens,c){
   seen=new Int32Array(B.length);
   $('#summary').textContent=B.length.toLocaleString('es')+' edificios ('+Math.round(100*known/Math.max(1,B.length))+'% con altura o plantas en OSM) · '+V.filter(v=>v.terr).length+' locales con terraza'+(V.some(v=>!v.terr)?' · '+V.filter(v=>!v.terr).length+' sin dato':'')+(CITY?' · plano de '+CITY.name+' del '+SEV.date.split('-').reverse().join('/'):'');
   computeAll();
+}
+
+/* ---------- locales de Google (con dato de terraza) ---------- */
+let gTok=0;
+const normN=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\b(bar|cafe|cafeteria|restaurante|restaurant|cerveceria|taberna|la|el|los|las|de|del)\b/g,'').replace(/[^a-z0-9]/g,'');
+async function googleMore(vb){
+  const tok=++gTok,area=lastArea;
+  try{
+    const q='s='+vb.getSouth().toFixed(5)+'&w='+vb.getWest().toFixed(5)+'&n='+vb.getNorth().toFixed(5)+'&e='+vb.getEast().toFixed(5);
+    const r=await fetch('gplaces.php?'+q,{cache:'no-store'});if(!r.ok)return;
+    const j=await r.json();if(tok!==gTok||area!==lastArea||!Array.isArray(j.places))return;
+    let added=0,upd=0;
+    for(const g of j.places){
+      if(g.terr===false)continue;
+      const gx=toXY(g.lat,g.lon),gn=normN(g.name);
+      const m=V.find(v=>{const dx=v.xy[0]-gx[0],dy=v.xy[1]-gx[1];if(dx*dx+dy*dy>45*45)return false;const vn=normN(v.name);return vn&&gn&&(vn.includes(gn)||gn.includes(vn)||vn.slice(0,5)===gn.slice(0,5))});
+      if(m){m.t.gmaps=g.uri;if(g.terr&&!m.terr){m.terr=true;m.t.outdoor_seating='yes';m.sc=null;upd++}continue}
+      if(V.some(v=>v.id==='g/'+g.id))continue;
+      V.push({id:'g/'+g.id,name:g.name||'(sin nombre)',t:{name:g.name,amenity:g.type,outdoor_seating:g.terr?'yes':'',gmaps:g.uri,google:1},la:g.lat,lo:g.lon,terr:!!g.terr,xy:gx,sc:null});added++;
+    }
+    if(added||upd){ensureScores();render();const k=V.filter(v=>v.t.google&&v.terr).length;
+      $('#summary').textContent=$('#summary').textContent.replace(/ · \d+ más de Google$/,'')+(k?' · '+k+' más de Google':'')}
+  }catch(x){}
 }
 
 /* ---------- ubicación ---------- */
@@ -429,11 +452,11 @@ function setTime(){
 
 function popup(v){
   const i=cur(),st=stOf(v.sc[i]),t=v.t;
-  const g='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent((t.name||'')+' '+v.la+','+v.lo);
+  const g=t.gmaps||('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent((t.name||'')+' '+v.la+','+v.lo));
   return '<b>'+esc(v.name)+'</b><br><span style="color:#777">'+esc([t.amenity,t.cuisine].filter(Boolean).join(' · '))+'</span><br>'+
-    (v.terr?'':'<i>'+(t.user?'Sin terraza':'OSM no indica si tiene terraza')+'</i><br>')+
+    (v.terr?'':'<i>'+(t.user?'Sin terraza':t.google?'Google no indica si tiene terraza':'OSM no indica si tiene terraza')+'</i><br>')+
     'A las '+fmt(SLOT0+i*STEP)+': <b>'+LABEL[st]+'</b><br>Sol: '+esc(rtext(v))+'<br>'+
-    '<a href="'+g+'" target="_blank" rel="noopener">Google Maps</a>'+(t.user?' · <i>añadido a mano</i> · <a href="#" data-del="'+esc(t.user)+'">Borrar</a>':' · <a href="https://www.openstreetmap.org/'+esc(v.id)+'" target="_blank" rel="noopener">OSM</a>');
+    '<a href="'+g+'" target="_blank" rel="noopener">Google Maps</a>'+(t.user?' · <i>añadido a mano</i> · <a href="#" data-del="'+esc(t.user)+'">Borrar</a>':t.google?' · <i>datos de Google</i>':' · <a href="https://www.openstreetmap.org/'+esc(v.id)+'" target="_blank" rel="noopener">OSM</a>');
 }
 function render(){
   if(!scoresReady)return;
