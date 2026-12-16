@@ -4,7 +4,10 @@
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
-$file = dirname(__DIR__, 2) . '/terrazas_locales.json';
+// Carpeta privada compartida por todas las direcciones de la herramienta (fuera de la parte pública)
+$base = dirname(__DIR__, 2);
+if (($k = strpos(__DIR__, '/domains/')) !== false && is_dir(substr(__DIR__, 0, $k) . '/domains/ketch.es')) $base = substr(__DIR__, 0, $k) . '/domains/ketch.es';
+$file = $base . '/terrazas_locales.json';
 
 function out($data, $code = 200) {
     http_response_code($code);

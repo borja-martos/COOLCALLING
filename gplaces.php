@@ -5,7 +5,9 @@
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
+// Carpeta privada compartida por todas las direcciones de la herramienta (fuera de la parte pública)
 $base = dirname(__DIR__, 2);
+if (($k = strpos(__DIR__, '/domains/')) !== false && is_dir(substr(__DIR__, 0, $k) . '/domains/ketch.es')) $base = substr(__DIR__, 0, $k) . '/domains/ketch.es';
 $cfgFile = $base . '/terrazas_google.php';
 $cacheDir = $base . '/terrazas_gcache';
 $budgetFile = $base . '/terrazas_gbudget.json';
